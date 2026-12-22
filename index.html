@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0b0f" />
+  <meta name="theme-color" content="#121212" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>TikMusic</title>
@@ -11,137 +11,392 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <style>
     :root {
-      --bg: #0b0b0f;
-      --panel: #16161c;
-      --panel2: #1e1e26;
-      --line: #2a2a33;
-      --text: #f1f1f3;
-      --dim: #9a9aa5;
-      --accent: #ff2d6b;
-      --accent2: #ff5c8a;
+      --bg: #121212;
+      --bg-2: #1e1e1e;
+      --bg-3: #282828;
+      --line: #2c2c2c;
+      --text: #ffffff;
+      --dim: #a7a7a7;
+      --accent: #1db954;
+      --accent-2: #1ed760;
+      --radius: 10px;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bot: env(safe-area-inset-bottom);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 0; overflow: hidden; }
+    :root[data-theme="pink"] { --accent: #ff2d6b; --accent-2: #ff5c8a; }
+    :root[data-theme="blue"] { --accent: #4a90e2; --accent-2: #6bb6ff; }
+    :root[data-theme="gold"] { --accent: #e0b84a; --accent-2: #f0cb60; }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased; user-select: none;
+    }
+    body { display: flex; flex-direction: column; overflow: hidden; padding-top: var(--safe-top); }
+
+    /* ---------- Onboarding ---------- */
+    #onboarding {
+      position: fixed; inset: 0; z-index: 200; background: var(--bg);
+      display: none; flex-direction: column; justify-content: center; padding: 32px 24px;
+      text-align: center; overflow-y: auto;
+    }
+    #onboarding.on { display: flex; }
+    #onboarding .logo-big {
+      width: 88px; height: 88px; margin: 0 auto 32px; border-radius: 50%;
+      background: var(--accent); display: grid; place-items: center;
+      font-size: 48px; color: #000; box-shadow: 0 8px 32px rgba(29,185,84,0.4);
+    }
+    #onboarding h1 { font-size: 28px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.02em; }
+    #onboarding p { color: var(--dim); font-size: 15px; line-height: 1.5; margin-bottom: 32px; }
+    #onboarding .steps {
+      background: var(--bg-2); border-radius: 14px; padding: 20px;
+      text-align: left; margin-bottom: 32px; display: flex; flex-direction: column; gap: 16px;
+    }
+    #onboarding .step { display: flex; align-items: flex-start; gap: 14px; }
+    #onboarding .step .n {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent); color: #000; display: grid; place-items: center;
+      font-weight: 800; font-size: 13px;
+    }
+    #onboarding .step .txt { font-size: 14px; line-height: 1.4; }
+    #onboarding .step .txt b { color: #fff; }
+    #onboarding .step .txt span { color: var(--dim); }
+    #onboarding button.go {
+      background: var(--accent); color: #000; border: none; padding: 16px;
+      border-radius: 32px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%;
+    }
+    #onboarding button.go:active { background: var(--accent-2); transform: scale(0.98); }
+
+    /* ---------- Header ---------- */
     header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 16px; border-bottom: 1px solid var(--line);
+      padding: 16px 20px 8px; flex-shrink: 0;
     }
     header .logo { display: flex; align-items: center; gap: 10px; }
     header .logo .mark {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent) 0%, #a12cff 100%);
-      display: grid; place-items: center; font-size: 18px;
+      width: 32px; height: 32px; border-radius: 50%; background: var(--accent);
+      color: #000; display: grid; place-items: center; font-size: 18px;
     }
-    header .logo b { letter-spacing: 1px; font-size: 15px; }
-    header .badge { font-size: 11px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); padding: 4px 8px; border-radius: 8px; }
-
-    main { flex: 1; overflow-y: auto; padding-bottom: 180px; }
-
-    section { padding: 16px; }
-    .section-title { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; font-weight: 600; }
-
-    .add-box { display: flex; gap: 8px; }
-    .add-box input {
-      flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--text);
-      border-radius: 12px; padding: 13px 14px; font-size: 15px; outline: none;
-    }
-    .add-box input:focus { border-color: var(--accent); }
-    .add-box button {
-      background: var(--accent); border: none; color: #fff; font-weight: 700; font-size: 15px;
-      border-radius: 12px; padding: 0 18px; cursor: pointer;
-    }
-    .add-box button:active { transform: translateY(1px); }
-    .add-box button:disabled { background: var(--panel2); color: var(--dim); }
-
-    .card {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-      display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 8px;
-      cursor: pointer; transition: background 0.15s;
-    }
-    .card:active { background: var(--panel2); }
-    .card.active { border-color: var(--accent); background: rgba(255, 45, 107, 0.08); }
-    .card .cover {
-      width: 52px; height: 52px; border-radius: 10px; background: var(--panel2);
-      object-fit: cover; flex-shrink: 0; display: grid; place-items: center; color: var(--dim); font-size: 20px;
-    }
-    .card .meta { flex: 1; min-width: 0; }
-    .card .meta b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card .meta span { font-size: 12px; color: var(--dim); }
-    .card .del {
-      background: none; border: none; color: var(--dim); font-size: 20px; padding: 8px; cursor: pointer;
-    }
-    .card .del:active { color: var(--accent); }
-
-    .empty { text-align: center; color: var(--dim); font-size: 13px; padding: 30px 0; }
-
-    /* Player fixo no rodapé */
-    #player {
-      position: fixed; left: 0; right: 0; bottom: 0;
-      background: rgba(16, 16, 22, 0.96); backdrop-filter: blur(16px);
-      border-top: 1px solid var(--line);
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-      display: none; flex-direction: column; gap: 10px;
-    }
-    #player.on { display: flex; }
-    .pl-top { display: flex; align-items: center; gap: 12px; }
-    .pl-cover { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--panel2); }
-    .pl-meta { flex: 1; min-width: 0; }
-    .pl-meta b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pl-meta span { font-size: 11px; color: var(--dim); }
-    .pl-close { background: none; border: none; color: var(--dim); font-size: 18px; padding: 4px 8px; }
-
-    .pl-bar { height: 4px; background: var(--panel2); border-radius: 2px; overflow: hidden; }
-    .pl-bar i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width 0.2s linear; }
-
-    .pl-ctrl { display: flex; align-items: center; justify-content: center; gap: 24px; }
-    .pl-ctrl button {
-      background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer;
-      padding: 6px 12px; border-radius: 10px;
-    }
-    .pl-ctrl button:active { background: var(--panel2); }
-    .pl-ctrl .main {
-      width: 46px; height: 46px; border-radius: 50%;
-      background: var(--accent); color: #fff; font-size: 20px;
+    header .logo b { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    header .actions { display: flex; gap: 4px; }
+    header .icon-btn {
+      background: none; border: none; color: var(--text); font-size: 20px;
+      padding: 10px; cursor: pointer; border-radius: 50%;
       display: grid; place-items: center;
     }
-    .pl-ctrl .main:active { background: var(--accent2); }
+    header .icon-btn:active { background: var(--bg-3); }
+
+    /* ---------- Tabs ---------- */
+    .tabs {
+      display: flex; gap: 8px; padding: 8px 20px 12px; flex-shrink: 0;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      background: var(--bg-3); border: none; color: var(--text);
+      padding: 8px 18px; border-radius: 20px; font-size: 14px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab.active { background: var(--accent); color: #000; }
+    .tab:active { transform: scale(0.96); }
+
+    /* ---------- Main ---------- */
+    main { flex: 1; overflow-y: auto; padding-bottom: 200px; }
+    section { padding: 8px 20px 20px; }
+    .section-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--dim); margin-bottom: 12px;
+      padding-left: 2px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-title button {
+      background: none; border: none; color: var(--dim); font-size: 16px;
+      padding: 4px 8px; cursor: pointer;
+    }
+
+    .add-box { display: flex; gap: 8px; margin-bottom: 8px; }
+    .add-box textarea {
+      flex: 1; background: var(--bg-2); border: 1px solid transparent; color: var(--text);
+      border-radius: 20px; padding: 14px 18px; font-size: 15px; outline: none;
+      resize: none; min-height: 48px; max-height: 140px; font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .add-box textarea::placeholder { color: var(--dim); }
+    .add-box textarea:focus { border-color: var(--accent); background: var(--bg-3); }
+    .add-box button {
+      background: var(--accent); border: none; color: #000;
+      width: 48px; height: 48px; border-radius: 50%;
+      font-size: 24px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+      display: grid; place-items: center; transition: background 0.15s, transform 0.1s;
+      align-self: flex-end;
+    }
+    .add-box button:active { background: var(--accent-2); transform: scale(0.94); }
+    .add-box button:disabled { background: var(--bg-3); color: var(--dim); }
+
+    .add-hint { font-size: 12px; color: var(--dim); padding-left: 18px; margin-bottom: 8px; }
+
+    /* ---------- Cards da biblioteca ---------- */
+    .card {
+      background: var(--bg-2); border-radius: var(--radius);
+      display: flex; align-items: center; gap: 14px; padding: 10px;
+      margin-bottom: 8px; cursor: pointer; transition: background 0.15s;
+    }
+    .card:active { background: var(--bg-3); }
+    .card.active { background: var(--bg-3); box-shadow: inset 3px 0 0 var(--accent); }
+    .card .cover {
+      width: 56px; height: 56px; border-radius: 6px; background: var(--bg-3);
+      object-fit: cover; flex-shrink: 0; display: grid; place-items: center;
+      color: var(--dim); font-size: 22px;
+    }
+    .card .meta { flex: 1; min-width: 0; }
+    .card .meta b {
+      display: block; font-size: 15px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card .meta span { font-size: 13px; color: var(--dim); }
+    .card .more {
+      background: none; border: none; color: var(--dim); font-size: 20px;
+      padding: 10px; cursor: pointer; border-radius: 50%;
+    }
+    .card .more:active { color: var(--text); background: var(--bg); }
+
+    /* ---------- Empty state ---------- */
+    .empty { text-align: center; padding: 40px 20px; color: var(--dim); }
+    .empty .big { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+    .empty .hint { font-size: 14px; line-height: 1.5; max-width: 300px; margin: 0 auto; }
+
+    /* ---------- Player ---------- */
+    #player {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: linear-gradient(180deg, rgba(40,40,40,0.98) 0%, rgba(18,18,18,0.98) 100%);
+      backdrop-filter: blur(20px); border-top: 1px solid var(--line);
+      padding: 12px 20px calc(12px + var(--safe-bot));
+      display: none; flex-direction: column; gap: 10px;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #player.on { display: flex; transform: translateY(0); }
+    .pl-top { display: flex; align-items: center; gap: 12px; }
+    .pl-cover {
+      width: 52px; height: 52px; border-radius: 6px; object-fit: cover;
+      background: var(--bg-3); flex-shrink: 0;
+    }
+    .pl-meta { flex: 1; min-width: 0; }
+    .pl-meta b {
+      display: block; font-size: 15px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pl-meta span { font-size: 13px; color: var(--dim); }
+    .pl-close {
+      background: none; border: none; color: var(--dim); font-size: 18px;
+      padding: 8px; cursor: pointer; border-radius: 50%;
+    }
+    .pl-close:active { background: var(--bg-3); color: var(--text); }
+
+    .pl-bar {
+      height: 4px; background: var(--bg-3); border-radius: 2px;
+      overflow: hidden; cursor: pointer; position: relative;
+    }
+    .pl-bar i {
+      display: block; height: 100%; width: 0%;
+      background: var(--text); transition: width 0.1s linear;
+    }
+
+    .pl-ctrl {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+    }
+    .pl-ctrl .side { display: flex; align-items: center; gap: 4px; }
+    .pl-ctrl button {
+      background: none; border: none; color: var(--text); font-size: 22px;
+      cursor: pointer; padding: 10px; border-radius: 50%;
+      display: grid; place-items: center;
+    }
+    .pl-ctrl button:active { background: var(--bg-3); }
+    .pl-ctrl button.off { color: var(--dim); opacity: 0.5; }
+    .pl-ctrl button.on { color: var(--accent); }
+    .pl-ctrl .main {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--text); color: #000; font-size: 22px;
+    }
+    .pl-ctrl .main:active { background: var(--accent); transform: scale(0.95); }
+    .pl-ctrl .repeat-one {
+      position: relative;
+    }
+    .pl-ctrl .repeat-one::after {
+      content: "1"; position: absolute; top: 4px; right: 4px;
+      font-size: 10px; font-weight: 800; color: var(--accent);
+    }
+
+    /* ---------- Modal ---------- */
+    .modal {
+      position: fixed; inset: 0; z-index: 150;
+      background: rgba(0,0,0,0.7); display: none; align-items: flex-end;
+      justify-content: center;
+    }
+    .modal.on { display: flex; }
+    .modal .sheet {
+      background: var(--bg-2); width: 100%; max-width: 600px;
+      border-radius: 18px 18px 0 0;
+      padding: 24px 20px calc(24px + var(--safe-bot));
+      display: flex; flex-direction: column; gap: 20px;
+      max-height: 85vh; overflow-y: auto;
+    }
+    .modal .sheet-title {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal .sheet-title h2 { font-size: 18px; font-weight: 700; }
+    .modal .sheet-title button {
+      background: none; border: none; color: var(--dim); font-size: 20px; padding: 8px;
+    }
+    .modal .opt-group { display: flex; flex-direction: column; gap: 8px; }
+    .modal .opt-group label {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--dim); font-weight: 600;
+    }
+    .modal .theme-row { display: flex; gap: 8px; }
+    .modal .theme-btn {
+      flex: 1; padding: 14px; border-radius: var(--radius);
+      border: 2px solid transparent; background: var(--bg-3);
+      color: var(--text); font-weight: 600; font-size: 13px;
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+    }
+    .modal .theme-btn .dot { width: 24px; height: 24px; border-radius: 50%; }
+    .modal .theme-btn.selected { border-color: var(--accent); }
+    .modal .row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 0; border-bottom: 1px solid var(--line);
+    }
+    .modal .row:last-child { border-bottom: none; }
+    .modal .row span { font-size: 15px; }
+    .modal .row button {
+      background: var(--bg-3); border: none; color: var(--text);
+      padding: 8px 16px; border-radius: 20px; font-size: 13px;
+      font-weight: 600; cursor: pointer;
+    }
+    .modal .row button.danger { color: #f87171; }
+    .modal .row button:active { background: var(--bg); }
+    .modal input[type="text"] {
+      background: var(--bg-3); border: 1px solid transparent; color: var(--text);
+      border-radius: 10px; padding: 12px 14px; font-size: 15px;
+      outline: none; width: 100%;
+    }
+    .modal input[type="text"]:focus { border-color: var(--accent); }
+    .modal .btn-primary {
+      background: var(--accent); color: #000; border: none;
+      padding: 14px; border-radius: 32px; font-size: 15px; font-weight: 700;
+      cursor: pointer;
+    }
+    .modal .btn-primary:active { background: var(--accent-2); }
+
+    /* playlist picker list */
+    .pl-list { display: flex; flex-direction: column; gap: 6px; }
+    .pl-list .pl-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg-3); border-radius: 8px; padding: 12px;
+      cursor: pointer;
+    }
+    .pl-list .pl-item:active { background: var(--bg); }
+    .pl-list .pl-item .ico {
+      width: 32px; height: 32px; border-radius: 6px;
+      background: var(--bg-2); display: grid; place-items: center;
+      font-size: 16px; color: var(--dim);
+    }
+    .pl-list .pl-item b { font-size: 14px; font-weight: 600; }
 
     .toast {
-      position: fixed; bottom: 200px; left: 50%; transform: translateX(-50%) translateY(20px);
-      background: var(--panel2); border: 1px solid var(--line); color: var(--text);
-      padding: 10px 16px; border-radius: 10px; font-size: 13px; opacity: 0;
-      transition: all 0.25s; pointer-events: none; z-index: 100;
+      position: fixed; bottom: 200px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bg-3); border: 1px solid var(--line); color: var(--text);
+      padding: 12px 20px; border-radius: 10px; font-size: 13px;
+      opacity: 0; transition: all 0.25s; pointer-events: none;
+      z-index: 100; max-width: 90vw; text-align: center;
     }
     .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
 
+  <!-- Onboarding -->
+  <div id="onboarding">
+    <div class="logo-big">♪</div>
+    <h1>TikMusic</h1>
+    <p>Guarde os áudios dos seus TikToks favoritos e ouça quando quiser.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <div class="txt"><b>Copie o link</b> do TikTok <span>(Compartilhar → Copiar link)</span></div>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <div class="txt"><b>Cole aqui</b> <span>(pode colar vários de uma vez)</span></div>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <div class="txt"><b>Toque pra ouvir.</b> <span>Organize em playlists, repita e aleatório.</span></div>
+      </div>
+    </div>
+    <button class="go" id="onboarding-go">Entendi, vamos lá</button>
+  </div>
+
+  <!-- Header -->
   <header>
     <div class="logo">
       <div class="mark">♪</div>
-      <b>TIKMUSIC</b>
+      <b>TikMusic</b>
     </div>
-    <span class="badge" id="count-badge">0 músicas</span>
+    <div class="actions">
+      <button class="icon-btn" id="new-playlist-btn" aria-label="Nova playlist" title="Nova playlist">+</button>
+      <button class="icon-btn" id="settings-open" aria-label="Configurações">⚙</button>
+    </div>
   </header>
 
-  <main>
-    <section>
-      <div class="section-title">Adicionar do TikTok</div>
-      <div class="add-box">
-        <input id="url-input" type="url" placeholder="Cole o link do TikTok…" autocomplete="off" />
-        <button id="add-btn">+</button>
-      </div>
-    </section>
+  <!-- Tabs: Biblioteca | Playlists -->
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="library">Biblioteca</button>
+    <button class="tab" data-tab="playlists">Playlists</button>
+  </div>
 
-    <section>
-      <div class="section-title">Sua biblioteca</div>
-      <div id="list"></div>
-    </section>
+  <!-- Main -->
+  <main>
+    <!-- Tela: Biblioteca -->
+    <div id="view-library">
+      <section>
+        <div class="section-title">Adicionar do TikTok</div>
+        <div class="add-box">
+          <textarea id="url-input" placeholder="Cole um ou mais links do TikTok…" rows="1"></textarea>
+          <button id="add-btn" aria-label="Adicionar">+</button>
+        </div>
+        <div class="add-hint">Pode colar vários links de uma vez — cada link em uma linha.</div>
+      </section>
+
+      <section>
+        <div class="section-title" id="lib-title">Sua biblioteca</div>
+        <div id="list"></div>
+      </section>
+    </div>
+
+    <!-- Tela: Playlists -->
+    <div id="view-playlists" style="display:none;">
+      <section>
+        <div class="section-title">Suas playlists</div>
+        <div id="playlists-list"></div>
+      </section>
+      <div id="playlist-detail" style="display:none;">
+        <section>
+          <div class="section-title">
+            <span id="playlist-detail-title">—</span>
+            <button id="playlist-back-btn" style="font-size:14px; color: var(--dim)">← Voltar</button>
+          </div>
+          <div id="playlist-detail-list"></div>
+        </section>
+      </div>
+    </div>
   </main>
 
+  <!-- Player -->
   <div id="player">
     <div class="pl-top">
       <img id="pl-cover" class="pl-cover" alt="" />
@@ -151,17 +406,79 @@
       </div>
       <button class="pl-close" id="pl-close" aria-label="Fechar">✕</button>
     </div>
-    <div class="pl-bar"><i id="pl-progress"></i></div>
+    <div class="pl-bar" id="pl-bar"><i id="pl-progress"></i></div>
     <div class="pl-ctrl">
+      <div class="side">
+        <button id="pl-shuffle" aria-label="Aleatório" title="Aleatório" class="off">🔀</button>
+      </div>
       <button id="pl-prev" aria-label="Anterior">⏮</button>
       <button id="pl-toggle" class="main" aria-label="Play/Pause">▶</button>
       <button id="pl-next" aria-label="Próxima">⏭</button>
+      <div class="side">
+        <button id="pl-repeat" aria-label="Repetir" title="Repetir" class="off">🔁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal" id="settings">
+    <div class="sheet">
+      <div class="sheet-title">
+        <h2>Configurações</h2>
+        <button id="settings-close">✕</button>
+      </div>
+
+      <div class="opt-group">
+        <label>Tema</label>
+        <div class="theme-row">
+          <button class="theme-btn" data-theme="green"><div class="dot" style="background:#1db954"></div>Verde</button>
+          <button class="theme-btn" data-theme="pink"><div class="dot" style="background:#ff2d6b"></div>Rosa</button>
+          <button class="theme-btn" data-theme="blue"><div class="dot" style="background:#4a90e2"></div>Azul</button>
+          <button class="theme-btn" data-theme="gold"><div class="dot" style="background:#e0b84a"></div>Dourado</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="row">
+          <span>Ver tutorial de novo</span>
+          <button id="replay-onboarding">Mostrar</button>
+        </div>
+        <div class="row">
+          <span>Apagar todas as músicas</span>
+          <button class="danger" id="clear-all">Limpar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nova playlist -->
+  <div class="modal" id="modal-playlist">
+    <div class="sheet">
+      <div class="sheet-title">
+        <h2>Nova playlist</h2>
+        <button id="modal-playlist-close">✕</button>
+      </div>
+      <div class="opt-group">
+        <label>Nome</label>
+        <input type="text" id="playlist-name-input" placeholder="Ex: Músicas da preguiça" maxlength="40" />
+      </div>
+      <button class="btn-primary" id="playlist-create-btn">Criar</button>
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar música a playlist -->
+  <div class="modal" id="modal-add-to-playlist">
+    <div class="sheet">
+      <div class="sheet-title">
+        <h2>Adicionar à playlist</h2>
+        <button id="modal-addpl-close">✕</button>
+      </div>
+      <div class="pl-list" id="add-to-playlist-list"></div>
+      <button class="btn-primary" id="add-to-playlist-new">+ Nova playlist</button>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
-
-  <!-- Vídeo 1x1 escondido: mantém o Android vivo em background -->
   <video id="audio" playsinline preload="auto" style="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1;"></video>
 
   <script src="./app.js"></script>
