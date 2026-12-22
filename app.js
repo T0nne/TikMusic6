@@ -1,53 +1,62 @@
-// TikMusic — player de áudio do TikTok com playlists, shuffle, repeat e import em massa
+// TikMusic — player de áudio do TikTok com playlists, shuffle, repeat, mini player e fullscreen
 (function () {
   'use strict';
 
-  const STORAGE_LIB = 'tikmusic:library:v3';
-  const STORAGE_PL = 'tikmusic:playlists:v1';
-  const STORAGE_ONB = 'tikmusic:onboarding:v1';
-  const STORAGE_THEME = 'tikmusic:theme:v1';
-  const STORAGE_SHUFFLE = 'tikmusic:shuffle:v1';
-  const STORAGE_REPEAT = 'tikmusic:repeat:v1';
+  const K_LIB = 'tikmusic:library:v3';
+  const K_PL = 'tikmusic:playlists:v1';
+  const K_ONB = 'tikmusic:onboarding:v1';
+  const K_THEME = 'tikmusic:theme:v1';
+  const K_SHUFFLE = 'tikmusic:shuffle:v1';
+  const K_REPEAT = 'tikmusic:repeat:v1';
 
   const $ = (id) => document.getElementById(id);
 
-  // elementos
+  // elementos (todos existem no HTML do Claude)
   const urlInput = $('url-input');
   const addBtn = $('add-btn');
   const listEl = $('list');
   const libTitle = $('lib-title');
   const audioEl = $('audio');
 
-  const player = $('player');
-  const plCover = $('pl-cover');
-  const plTitle = $('pl-title');
-  const plArtist = $('pl-artist');
-  const plProgress = $('pl-progress');
-  const plBar = $('pl-bar');
-  const plToggle = $('pl-toggle');
-  const plPrev = $('pl-prev');
-  const plNext = $('pl-next');
-  const plClose = $('pl-close');
-  const plShuffle = $('pl-shuffle');
-  const plRepeat = $('pl-repeat');
+  // mini player
+  const mini = $('player');
+  const miniBar = $('pl-bar');
+  const miniProgress = $('pl-progress');
+  const miniCover = $('pl-cover');
+  const miniTitle = $('pl-title');
+  const miniArtist = $('pl-artist');
+  const miniToggle = $('pl-toggle');
+  const miniNext = $('pl-next');
 
+  // player expandido
+  const fs = $('player-fullscreen');
+  const fsBg = $('pl-bg');
+  const fsCover = $('pl-cover-big');
+  const fsTitle = $('pl-title-big');
+  const fsArtist = $('pl-artist-big');
+  const fsBar = $('pl-bar-big');
+  const fsProgress = $('pl-progress-big');
+  const fsTimeCur = $('pl-time-cur');
+  const fsTimeTotal = $('pl-time-total');
+  const fsClose = $('pl-close-full');
+  const fsShuffle = $('pl-shuffle-full');
+  const fsPrev = $('pl-prev-full');
+  const fsToggle = $('pl-toggle-full');
+  const fsNext = $('pl-next-full');
+  const fsRepeat = $('pl-repeat-full');
+
+  // onboarding
   const onboarding = $('onboarding');
   const onboardingGo = $('onboarding-go');
+
+  // settings
   const settings = $('settings');
   const settingsOpen = $('settings-open');
   const settingsClose = $('settings-close');
   const replayOnb = $('replay-onboarding');
   const clearAll = $('clear-all');
 
-  const tabs = $('tabs');
-  const viewLibrary = $('view-library');
-  const viewPlaylists = $('view-playlists');
-  const playlistsList = $('playlists-list');
-  const playlistDetail = $('playlist-detail');
-  const playlistDetailTitle = $('playlist-detail-title');
-  const playlistDetailList = $('playlist-detail-list');
-  const playlistBackBtn = $('playlist-back-btn');
-
+  // playlist modals
   const newPlaylistBtn = $('new-playlist-btn');
   const modalPlaylist = $('modal-playlist');
   const modalPlaylistClose = $('modal-playlist-close');
@@ -59,238 +68,223 @@
   const addToPlaylistList = $('add-to-playlist-list');
   const addToPlaylistNew = $('add-to-playlist-new');
 
+  // tabs + views
+  const tabs = $('tabs');
+  const viewLibrary = $('view-library');
+  const viewPlaylists = $('view-playlists');
+  const playlistsList = $('playlists-list');
+  const playlistDetail = $('playlist-detail');
+  const playlistDetailTitle = $('playlist-detail-title');
+  const playlistDetailList = $('playlist-detail-list');
+  const playlistBackBtn = $('playlist-back-btn');
+
   const toastEl = $('toast');
 
-  // estado
-  let library = load(STORAGE_LIB, []);
-  let playlists = load(STORAGE_PL, []);
-  let currentIndex = -1;
-  let currentPlaylistContext = null; // id da playlist ou null se biblioteca
-  let shuffle = load(STORAGE_SHUFFLE, false);
-  let repeatMode = load(STORAGE_REPEAT, 'off'); // off | all | one
-  let currentTab = 'library';
-  let currentPlaylistId = null;
-  let addModalTargetItem = null;
+  // ---------- estado ----------
+  let library = load(K_LIB, []);
+  let playlists = load(K_PL, []);
+  let currentId = null;          // id da faixa atual
+  let currentIndex = -1;         // índice dentro do contexto atual
+  let currentCtx = 'library';    // 'library' | playlistId
+  let shuffle = load(K_SHUFFLE, false);
+  let repeat = load(K_REPEAT, 'off'); // off | all | one
+  let recentIds = [];
+  let tab = 'library';
+  let addModalTargetId = null;
   let toastTimer = null;
-  let playOrder = []; // fila quando shuffle ativo
-  let playOrderPos = 0;
-  let recentlyPlayed = [];
 
   // ---------- helpers ----------
   function load(k, def) {
-    try { const raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : def; }
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : def; }
     catch { return def; }
   }
   function save(k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
   }
-  function saveLib() { save(STORAGE_LIB, library); }
-  function savePl() { save(STORAGE_PL, playlists); }
+  const saveLib = () => save(K_LIB, library);
+  const savePl = () => save(K_PL, playlists);
 
-  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
 
-  function toast(msg, ms = 2500) {
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+    );
+  }
+
+  function fmt(s) {
+    if (!isFinite(s) || s < 0) return '0:00';
+    s = Math.floor(s);
+    const m = Math.floor(s / 60);
+    const ss = s % 60;
+    return `${m}:${ss < 10 ? '0' : ''}${ss}`;
+  }
+
+  function toast(msg, ms = 2400) {
     toastEl.textContent = msg;
     toastEl.classList.add('on');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms);
   }
 
+  function getCtxList() {
+    if (currentCtx === 'library') return library;
+    const pl = playlists.find((p) => p.id === currentCtx);
+    if (!pl) return library;
+    return pl.items.map((id) => library.find((v) => v.id === id)).filter(Boolean);
+  }
+
+  function findById(id) {
+    return library.find((v) => v.id === id);
+  }
+
   // ---------- tema ----------
-  function applyTheme(theme) {
-    const t = theme || 'green';
+  function applyTheme(name) {
+    const t = name || 'green';
     document.documentElement.setAttribute('data-theme', t);
-    save(STORAGE_THEME, t);
+    save(K_THEME, t);
     document.querySelectorAll('.theme-btn').forEach((b) => {
       b.classList.toggle('selected', b.dataset.theme === t);
     });
   }
   function loadTheme() {
-    applyTheme(load(STORAGE_THEME, 'green'));
+    applyTheme(load(K_THEME, 'green'));
   }
 
   // ---------- shuffle / repeat ----------
   function applyShuffleUI() {
-    plShuffle.classList.toggle('on', shuffle);
-    plShuffle.classList.toggle('off', !shuffle);
-    save(STORAGE_SHUFFLE, shuffle);
+    fsShuffle.classList.toggle('off', !shuffle);
+    save(K_SHUFFLE, shuffle);
   }
   function applyRepeatUI() {
-    plRepeat.classList.remove('off', 'on', 'repeat-one');
-    if (repeatMode === 'off') plRepeat.classList.add('off');
-    else if (repeatMode === 'all') plRepeat.classList.add('on');
-    else if (repeatMode === 'one') { plRepeat.classList.add('on', 'repeat-one'); }
-    save(STORAGE_REPEAT, repeatMode);
-  }
-  function cycleRepeat() {
-    repeatMode = repeatMode === 'off' ? 'all' : repeatMode === 'all' ? 'one' : 'off';
-    applyRepeatUI();
-  }
-  function toggleShuffle() {
-    shuffle = !shuffle;
-    applyShuffleUI();
+    fsRepeat.classList.remove('off', 'repeat-one');
+    if (repeat === 'off') fsRepeat.classList.add('off');
+    else if (repeat === 'one') fsRepeat.classList.add('repeat-one');
+    // repeat === 'all' → fica sem classe extra (só o accent de ativo via CSS)
+    save(K_REPEAT, repeat);
   }
 
-  // ---------- biblioteca ----------
-  function getCurrentContextList() {
-    if (currentPlaylistContext) {
-      const pl = playlists.find((p) => p.id === currentPlaylistContext);
-      if (pl) return pl.items.map((id) => library.find((v) => v.id === id)).filter(Boolean);
-    }
-    return library;
-  }
-
+  // ---------- render biblioteca ----------
   function renderList() {
-    const list = getCurrentContextList();
-    libTitle.textContent = list.length
-      ? `Sua biblioteca (${list.length})`
-      : 'Sua biblioteca';
+    const ctx = currentCtx === 'library' ? library : null;
+    if (ctx) {
+      libTitle.textContent = ctx.length
+        ? `Sua biblioteca · ${ctx.length}`
+        : 'Sua biblioteca';
+    }
 
-    if (!list.length) {
+    if (!library.length) {
       listEl.innerHTML = `
-        <div class="empty">
-          <div class="big">♫</div>
-          <div class="hint">Nenhuma música ainda.<br>Cole o link de um TikTok no campo acima.</div>
+        <div style="text-align:center;padding:40px 0;color:var(--text-dim)">
+          <div style="font-size:44px;margin-bottom:10px;opacity:.5">♫</div>
+          <div>Nenhuma música ainda.<br>Cole o link de um TikTok no campo acima.</div>
         </div>`;
       return;
     }
 
     listEl.innerHTML = '';
-    list.forEach((item, i) => {
-      const card = document.createElement('div');
-      card.className = 'card' + (currentIndex === i && !currentPlaylistContext ? ' active' : '');
-
-      const cover = document.createElement('img');
-      cover.className = 'cover';
-      cover.alt = '';
-      if (item.cover) cover.src = item.cover;
-
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.innerHTML = `<b>${escapeHtml(item.title || 'Sem título')}</b><span>${escapeHtml(item.author || '@tiktok')}</span>`;
-
-      const more = document.createElement('button');
-      more.className = 'more';
-      more.textContent = '⋮';
-      more.addEventListener('click', (e) => {
+    library.forEach((item) => {
+      const isActive = item.id === currentId;
+      const el = document.createElement('button');
+      el.className = 'track' + (isActive ? ' active' : '');
+      el.type = 'button';
+      el.innerHTML = `
+        <img class="track-cover" alt="" src="${esc(item.cover || '')}" loading="lazy">
+        <span class="track-meta">
+          <span class="track-title">${esc(item.title || 'Sem título')}</span>
+          <span class="track-sub">${esc(item.author || '@tiktok')}</span>
+        </span>
+        <span class="track-more" role="button" aria-label="Mais opções">⋮</span>
+      `;
+      el.querySelector('.track-more').addEventListener('click', (e) => {
         e.stopPropagation();
         openAddToPlaylist(item);
       });
-
-      card.appendChild(cover);
-      card.appendChild(meta);
-      card.appendChild(more);
-      card.addEventListener('click', () => playIndex(i, false));
-      listEl.appendChild(card);
+      el.addEventListener('click', () => {
+        currentCtx = 'library';
+        playItem(item, true);
+      });
+      listEl.appendChild(el);
     });
   }
 
-  // ---------- playlists ----------
+  // ---------- render playlists ----------
   function renderPlaylists() {
     if (!playlists.length) {
       playlistsList.innerHTML = `
-        <div class="empty">
-          <div class="big">🎵</div>
-          <div class="hint">Nenhuma playlist ainda.<br>Toque no + acima pra criar uma.</div>
+        <div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-dim)">
+          <div style="font-size:44px;margin-bottom:10px;opacity:.5">🎵</div>
+          <div>Nenhuma playlist ainda.<br>Toque no + acima pra criar.</div>
         </div>`;
       return;
     }
     playlistsList.innerHTML = '';
     playlists.forEach((pl) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="cover" style="display:grid;place-items:center;font-size:24px;">🎵</div>
-        <div class="meta">
-          <b>${escapeHtml(pl.name)}</b>
-          <span>${pl.items.length} ${pl.items.length === 1 ? 'música' : 'músicas'}</span>
-        </div>
+      const el = document.createElement('button');
+      el.className = 'pl-card';
+      el.type = 'button';
+      el.innerHTML = `
+        <div class="pl-card-cover" aria-hidden="true">♫</div>
+        <div class="pl-card-name">${esc(pl.name)}</div>
+        <div class="pl-card-count">${pl.items.length} ${pl.items.length === 1 ? 'música' : 'músicas'}</div>
       `;
-      const del = document.createElement('button');
-      del.className = 'del';
-      del.style.background = 'none';
-      del.style.border = 'none';
-      del.style.color = 'var(--dim)';
-      del.style.fontSize = '20px';
-      del.style.padding = '10px';
-      del.textContent = '✕';
-      del.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (confirm(`Apagar playlist "${pl.name}"?`)) {
-          playlists = playlists.filter((p) => p.id !== pl.id);
-          savePl();
-          renderPlaylists();
-          toast('Playlist apagada');
-        }
-      });
-      card.appendChild(del);
-      card.addEventListener('click', () => openPlaylist(pl.id));
-      playlistsList.appendChild(card);
+      el.addEventListener('click', () => openPlaylist(pl.id));
+      playlistsList.appendChild(el);
     });
   }
 
   function openPlaylist(id) {
     const pl = playlists.find((p) => p.id === id);
     if (!pl) return;
-    currentPlaylistId = id;
     playlistDetailTitle.textContent = pl.name;
-    playlistsList.parentElement.style.display = 'none';
+    playlistsList.style.display = 'none';
     playlistDetail.style.display = 'block';
 
-    const items = pl.items.map((vid) => library.find((v) => v.id === vid)).filter(Boolean);
+    const items = pl.items.map(findById).filter(Boolean);
     if (!items.length) {
-      playlistDetailList.innerHTML = `<div class="empty"><div class="hint">Playlist vazia.<br>Toque no ⋮ de uma música e escolha "Adicionar à playlist".</div></div>`;
+      playlistDetailList.innerHTML = `
+        <div style="text-align:center;padding:30px 0;color:var(--text-dim)">
+          Playlist vazia.<br>Toque no ⋮ de uma música na Biblioteca pra adicionar.
+        </div>`;
       return;
     }
     playlistDetailList.innerHTML = '';
-    items.forEach((item, i) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      const cover = document.createElement('img');
-      cover.className = 'cover'; cover.alt = '';
-      if (item.cover) cover.src = item.cover;
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.innerHTML = `<b>${escapeHtml(item.title)}</b><span>${escapeHtml(item.author)}</span>`;
-      const del = document.createElement('button');
-      del.className = 'del';
-      del.style.background = 'none'; del.style.border = 'none';
-      del.style.color = 'var(--dim)'; del.style.fontSize = '20px'; del.style.padding = '10px';
-      del.textContent = '✕';
-      del.addEventListener('click', (e) => {
-        e.stopPropagation();
-        pl.items = pl.items.filter((vid) => vid !== item.id);
-        savePl();
-        openPlaylist(id);
+    items.forEach((item) => {
+      const el = document.createElement('button');
+      el.className = 'track' + (item.id === currentId ? ' active' : '');
+      el.type = 'button';
+      el.innerHTML = `
+        <img class="track-cover" alt="" src="${esc(item.cover || '')}" loading="lazy">
+        <span class="track-meta">
+          <span class="track-title">${esc(item.title || 'Sem título')}</span>
+          <span class="track-sub">${esc(item.author || '@tiktok')}</span>
+        </span>
+      `;
+      el.addEventListener('click', () => {
+        currentCtx = pl.id;
+        playItem(item, true);
       });
-      card.appendChild(cover);
-      card.appendChild(meta);
-      card.appendChild(del);
-      card.addEventListener('click', () => {
-        // toca no contexto da playlist
-        currentPlaylistContext = pl.id;
-        playIndex(i, true);
-      });
-      playlistDetailList.appendChild(card);
+      playlistDetailList.appendChild(el);
     });
   }
 
   function closePlaylist() {
-    currentPlaylistId = null;
     playlistDetail.style.display = 'none';
-    playlistsList.parentElement.style.display = 'block';
+    playlistsList.style.display = '';
   }
 
-  // ---------- adicionar música ----------
-  async function addFromUrls() {
+  // ---------- adicionar links (um ou vários) ----------
+  async function addFromLinks() {
     const raw = urlInput.value.trim();
     if (!raw) return;
 
-    const urls = raw.split(/\s+/).map((u) => u.trim()).filter((u) => /tiktok\.com/i.test(u));
+    const urls = raw
+      .split(/\s+/)
+      .map((u) => u.trim())
+      .filter((u) => /tiktok\.com/i.test(u));
+
     if (!urls.length) {
       toast('Cola um link do TikTok');
       return;
@@ -305,15 +299,14 @@
         const res = await fetch(`/api/extract?url=${encodeURIComponent(urls[i])}`);
         const data = await res.json();
         if (!res.ok || !data.audioUrl) throw new Error(data.error || 'falha');
-        const item = {
+        library.unshift({
           id: uid(),
           url: urls[i],
           audioUrl: data.audioUrl,
           title: data.title || 'Sem título',
           author: data.author || '@tiktok',
           cover: data.cover || '',
-        };
-        library.unshift(item);
+        });
         ok++;
       } catch { fail++; }
     }
@@ -326,31 +319,49 @@
     addBtn.textContent = '+';
   }
 
-  // ---------- player ----------
-  async function playIndex(i, fromPlaylist) {
-    const list = getCurrentContextList();
-    if (i < 0 || i >= list.length) return;
-    currentIndex = i;
-    const item = list[i];
+  // ---------- tocar ----------
+  async function playItem(item, openFull) {
+    currentId = item.id;
+    recentIds.push(item.id);
+    if (recentIds.length > 40) recentIds.shift();
 
-    player.classList.add('on');
-    plCover.src = item.cover || '';
-    plTitle.textContent = item.title || 'Sem título';
-    plArtist.textContent = item.author || '@tiktok';
-    plToggle.textContent = '⏸';
-    renderList();
+    // sync de todos os players
+    syncPlayers(item);
 
     try {
       audioEl.src = item.audioUrl;
       audioEl.currentTime = 0;
       await audioEl.play();
       updateMediaSession(item);
-      recentlyPlayed.push(item.id);
-      if (recentlyPlayed.length > 50) recentlyPlayed.shift();
+      if (openFull) openFullscreen();
     } catch (err) {
       toast('Erro ao tocar: ' + err.message);
-      plToggle.textContent = '▶';
     }
+  }
+
+  function syncPlayers(item) {
+    const cover = item.cover || '';
+    const title = item.title || 'Sem título';
+    const artist = item.author || '@tiktok';
+
+    mini.classList.add('on');
+    miniCover.src = cover;
+    miniTitle.textContent = title;
+    miniArtist.textContent = artist;
+
+    fsCover.src = cover;
+    fsTitle.textContent = title;
+    fsArtist.textContent = artist;
+    if (cover) {
+      fsBg.style.backgroundImage = `url("${cover}")`;
+    } else {
+      fsBg.style.backgroundImage = 'none';
+    }
+
+    miniToggle.textContent = '⏸';
+    fsToggle.textContent = '⏸';
+
+    renderList();
   }
 
   function togglePlay() {
@@ -360,44 +371,42 @@
   }
 
   function nextTrack() {
-    const list = getCurrentContextList();
+    const list = getCtxList();
     if (!list.length) return;
 
-    if (repeatMode === 'one') {
+    if (repeat === 'one') {
       audioEl.currentTime = 0;
       audioEl.play();
       return;
     }
 
     if (shuffle) {
-      // escolhe uma música não-recente
-      const pool = list.filter((v) => !recentlyPlayed.slice(-Math.min(5, list.length - 1)).includes(v.id));
-      const pool2 = pool.length ? pool : list;
-      const pick = pool2[Math.floor(Math.random() * pool2.length)];
-      const idx = list.findIndex((v) => v.id === pick.id);
-      if (idx >= 0) playIndex(idx, true);
-      return;
+      const recent = recentIds.slice(-Math.min(5, list.length));
+      const pool = list.filter((v) => !recent.includes(v.id));
+      const pick = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length ? pool.length : list.length))];
+      return playItem(pick, false);
     }
 
-    const next = currentIndex + 1;
-    if (next < list.length) playIndex(next, true);
-    else if (repeatMode === 'all') playIndex(0, true);
-    else {
-      // fim da fila
-      plToggle.textContent = '▶';
-    }
+    const idx = list.findIndex((v) => v.id === currentId);
+    const nextIdx = idx + 1;
+    if (nextIdx < list.length) return playItem(list[nextIdx], false);
+    if (repeat === 'all') return playItem(list[0], false);
+    // fim da fila
+    miniToggle.textContent = '▶';
+    fsToggle.textContent = '▶';
   }
 
   function prevTrack() {
-    const list = getCurrentContextList();
+    const list = getCtxList();
     if (!list.length) return;
     if (audioEl.currentTime > 3) {
       audioEl.currentTime = 0;
       return;
     }
-    const prev = currentIndex - 1;
-    if (prev >= 0) playIndex(prev, true);
-    else playIndex(list.length - 1, true);
+    const idx = list.findIndex((v) => v.id === currentId);
+    const prevIdx = idx - 1;
+    if (prevIdx >= 0) playItem(list[prevIdx], false);
+    else playItem(list[list.length - 1], false);
   }
 
   // ---------- media session ----------
@@ -407,9 +416,9 @@
       navigator.mediaSession.metadata = new MediaMetadata({
         title: item.title || 'Sem título',
         artist: item.author || '@tiktok',
-        album: currentPlaylistContext
-          ? (playlists.find((p) => p.id === currentPlaylistContext)?.name || 'TikMusic')
-          : 'TikMusic',
+        album: currentCtx === 'library'
+          ? 'TikMusic'
+          : (playlists.find((p) => p.id === currentCtx)?.name || 'TikMusic'),
         artwork: item.cover ? [{ src: item.cover, sizes: '512x512', type: 'image/jpeg' }] : [],
       });
       navigator.mediaSession.setActionHandler('play', () => audioEl.play());
@@ -422,31 +431,51 @@
     } catch {}
   }
 
-  // ---------- eventos do áudio ----------
+  // ---------- fullscreen ----------
+  function openFullscreen() {
+    fs.classList.add('on');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeFullscreen() {
+    fs.classList.remove('on');
+    document.body.style.overflow = '';
+  }
+
+  // ---------- events do áudio ----------
   audioEl.addEventListener('play', () => {
-    plToggle.textContent = '⏸';
+    miniToggle.textContent = '⏸';
+    fsToggle.textContent = '⏸';
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
   });
   audioEl.addEventListener('pause', () => {
-    plToggle.textContent = '▶';
+    miniToggle.textContent = '▶';
+    fsToggle.textContent = '▶';
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
   });
   audioEl.addEventListener('timeupdate', () => {
-    if (audioEl.duration && isFinite(audioEl.duration)) {
-      plProgress.style.width = ((audioEl.currentTime / audioEl.duration) * 100) + '%';
-      if ('mediaSession' in navigator && navigator.mediaSession.setPositionState) {
-        try {
-          navigator.mediaSession.setPositionState({
-            duration: audioEl.duration,
-            position: audioEl.currentTime,
-            playbackRate: 1,
-          });
-        } catch {}
-      }
+    if (!audioEl.duration || !isFinite(audioEl.duration)) return;
+    const pct = (audioEl.currentTime / audioEl.duration) * 100;
+    miniProgress.style.width = pct + '%';
+    fsProgress.style.width = pct + '%';
+    fsTimeCur.textContent = fmt(audioEl.currentTime);
+    fsTimeTotal.textContent = fmt(audioEl.duration);
+    miniBar.setAttribute('aria-valuenow', Math.round(pct));
+    fsBar.setAttribute('aria-valuenow', Math.round(pct));
+    if ('mediaSession' in navigator && navigator.mediaSession.setPositionState) {
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: audioEl.duration,
+          position: audioEl.currentTime,
+          playbackRate: 1,
+        });
+      } catch {}
     }
   });
+  audioEl.addEventListener('loadedmetadata', () => {
+    fsTimeTotal.textContent = fmt(audioEl.duration);
+  });
   audioEl.addEventListener('ended', () => {
-    if (repeatMode === 'one') {
+    if (repeat === 'one') {
       audioEl.currentTime = 0;
       audioEl.play();
     } else {
@@ -455,31 +484,50 @@
   });
   audioEl.addEventListener('error', () => {
     toast('Erro ao tocar, pulando…');
-    setTimeout(nextTrack, 1000);
+    setTimeout(nextTrack, 900);
   });
 
-  // ---------- playlist picker ----------
+  // ---------- seek nas barras ----------
+  function seekFromEvent(bar, e) {
+    if (!audioEl.duration) return;
+    const r = bar.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+    const pct = Math.max(0, Math.min(1, x / r.width));
+    audioEl.currentTime = pct * audioEl.duration;
+  }
+  miniBar.addEventListener('click', (e) => seekFromEvent(miniBar, e));
+  fsBar.addEventListener('click', (e) => seekFromEvent(fsBar, e));
+
+  // ---------- playlists: modal add-to-playlist ----------
   function openAddToPlaylist(item) {
-    addModalTargetItem = item;
+    addModalTargetId = item.id;
     if (!playlists.length) {
-      addToPlaylistList.innerHTML = `<div class="empty"><div class="hint">Nenhuma playlist ainda.<br>Crie uma abaixo.</div></div>`;
+      addToPlaylistList.innerHTML = `
+        <div style="text-align:center;padding:16px 0;color:var(--text-dim);font-size:14px">
+          Nenhuma playlist ainda.
+        </div>`;
     } else {
       addToPlaylistList.innerHTML = '';
       playlists.forEach((pl) => {
-        const div = document.createElement('div');
-        div.className = 'pl-item';
-        div.innerHTML = `<div class="ico">🎵</div><b>${escapeHtml(pl.name)}</b>`;
-        div.addEventListener('click', () => {
+        const el = document.createElement('button');
+        el.className = 'atp-item';
+        el.type = 'button';
+        el.innerHTML = `
+          <span style="font-size:20px">🎵</span>
+          <span class="atp-name">${esc(pl.name)}</span>
+          <span>${pl.items.length}</span>
+        `;
+        el.addEventListener('click', () => {
           if (!pl.items.includes(item.id)) {
             pl.items.push(item.id);
             savePl();
             toast(`Adicionada a "${pl.name}"`);
           } else {
-            toast('Já está na playlist');
+            toast('Já está nessa playlist');
           }
           closeModal(modalAddPl);
         });
-        addToPlaylistList.appendChild(div);
+        addToPlaylistList.appendChild(el);
       });
     }
     openModal(modalAddPl);
@@ -491,86 +539,92 @@
 
   // ---------- tabs ----------
   function switchTab(name) {
-    currentTab = name;
+    tab = name;
     document.querySelectorAll('.tab').forEach((t) => {
-      t.classList.toggle('active', t.dataset.tab === name);
+      const isActive = t.dataset.tab === name;
+      t.classList.toggle('active', isActive);
+      t.setAttribute('aria-selected', isActive ? 'true' : 'false');
     });
-    viewLibrary.style.display = name === 'library' ? 'block' : 'none';
-    viewPlaylists.style.display = name === 'playlists' ? 'block' : 'none';
+    viewLibrary.style.display = name === 'library' ? '' : 'none';
+    viewPlaylists.style.display = name === 'playlists' ? '' : 'none';
     if (name === 'playlists') {
       closePlaylist();
       renderPlaylists();
+    } else {
+      renderList();
     }
   }
 
   // ---------- botões ----------
-  addBtn.addEventListener('click', addFromUrls);
+  addBtn.addEventListener('click', addFromLinks);
   urlInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) addFromUrls();
-  });
-  plToggle.addEventListener('click', togglePlay);
-  plNext.addEventListener('click', nextTrack);
-  plPrev.addEventListener('click', prevTrack);
-  plClose.addEventListener('click', () => {
-    audioEl.pause();
-    player.classList.remove('on');
-    currentIndex = -1;
-    currentPlaylistContext = null;
-    renderList();
-  });
-  plShuffle.addEventListener('click', toggleShuffle);
-  plRepeat.addEventListener('click', cycleRepeat);
-  plBar.addEventListener('click', (e) => {
-    if (!audioEl.duration) return;
-    const rect = plBar.getBoundingClientRect();
-    const pct = (e.clientX - rect.left) / rect.width;
-    audioEl.currentTime = pct * audioEl.duration;
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      addFromLinks();
+    }
   });
 
+  // mini player
+  miniToggle.addEventListener('click', togglePlay);
+  miniNext.addEventListener('click', nextTrack);
+  mini.querySelector('.pl-meta').addEventListener('click', openFullscreen);
+  miniCover.addEventListener('click', openFullscreen);
+
+  // fullscreen
+  fsToggle.addEventListener('click', togglePlay);
+  fsNext.addEventListener('click', nextTrack);
+  fsPrev.addEventListener('click', prevTrack);
+  fsClose.addEventListener('click', closeFullscreen);
+  fsShuffle.addEventListener('click', () => { shuffle = !shuffle; applyShuffleUI(); });
+  fsRepeat.addEventListener('click', () => {
+    repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
+    applyRepeatUI();
+  });
+
+  // tabs
   tabs.addEventListener('click', (e) => {
     const btn = e.target.closest('.tab');
     if (btn) switchTab(btn.dataset.tab);
   });
-
   playlistBackBtn.addEventListener('click', closePlaylist);
 
-  // ---------- onboarding ----------
-  function showOnboarding() { onboarding.classList.add('on'); }
-  function hideOnboarding() {
+  // onboarding
+  onboardingGo.addEventListener('click', () => {
     onboarding.classList.remove('on');
-    save(STORAGE_ONB, '1');
-  }
-  onboardingGo.addEventListener('click', hideOnboarding);
+    save(K_ONB, '1');
+  });
 
-  // ---------- settings ----------
+  // settings
   settingsOpen.addEventListener('click', () => openModal(settings));
   settingsClose.addEventListener('click', () => closeModal(settings));
   settings.addEventListener('click', (e) => { if (e.target === settings) closeModal(settings); });
-  document.querySelectorAll('.theme-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+  document.querySelectorAll('.theme-btn').forEach((b) => {
+    b.addEventListener('click', () => applyTheme(b.dataset.theme));
   });
   replayOnb.addEventListener('click', () => {
     closeModal(settings);
-    showOnboarding();
+    onboarding.classList.add('on');
   });
   clearAll.addEventListener('click', () => {
-    if (!confirm('Apagar todas as músicas da biblioteca?')) return;
+    if (!confirm('Apagar todas as músicas da biblioteca? Essa ação não pode ser desfeita.')) return;
     library = [];
-    currentIndex = -1;
-    currentPlaylistContext = null;
-    audioEl.pause(); audioEl.src = '';
-    player.classList.remove('on');
+    currentId = null;
+    currentCtx = 'library';
+    audioEl.pause();
+    audioEl.src = '';
+    mini.classList.remove('on');
+    closeFullscreen();
     saveLib();
     renderList();
     toast('Biblioteca apagada');
     closeModal(settings);
   });
 
-  // ---------- nova playlist ----------
+  // criar playlist
   newPlaylistBtn.addEventListener('click', () => {
     playlistNameInput.value = '';
     openModal(modalPlaylist);
-    setTimeout(() => playlistNameInput.focus(), 100);
+    setTimeout(() => playlistNameInput.focus(), 120);
   });
   modalPlaylistClose.addEventListener('click', () => closeModal(modalPlaylist));
   modalPlaylist.addEventListener('click', (e) => { if (e.target === modalPlaylist) closeModal(modalPlaylist); });
@@ -581,13 +635,13 @@
     savePl();
     closeModal(modalPlaylist);
     toast(`Playlist "${name}" criada`);
-    if (currentTab === 'playlists') renderPlaylists();
+    if (tab === 'playlists') renderPlaylists();
   });
   playlistNameInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') playlistCreateBtn.click();
   });
 
-  // ---------- modal add-to-playlist ----------
+  // modal add-to-playlist
   modalAddPlClose.addEventListener('click', () => closeModal(modalAddPl));
   modalAddPl.addEventListener('click', (e) => { if (e.target === modalAddPl) closeModal(modalAddPl); });
   addToPlaylistNew.addEventListener('click', () => {
@@ -611,7 +665,6 @@
   renderPlaylists();
 
   let onboarded = false;
-  try { onboarded = localStorage.getItem(STORAGE_ONB) === '1'; } catch {}
-  if (!onboarded) showOnboarding();
-
+  try { onboarded = localStorage.getItem(K_ONB) === '1'; } catch {}
+  if (!onboarded) onboarding.classList.add('on');
 })();
