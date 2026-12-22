@@ -727,4 +727,45 @@
     setTimeout(() => playlistNameInput.focus(), 120);
   });
   modalPlaylistClose.addEventListener('click', () => closeModal(modalPlaylist));
-  modalPlaylist.addEventListener('click', (e) => { if (
+  modalPlaylist.addEventListener('click', (e) => { if (e.target === modalPlaylist) closeModal(modalPlaylist); });
+  playlistCreateBtn.addEventListener('click', () => {
+    const name = playlistNameInput.value.trim();
+    if (!name) { toast('Digite um nome'); return; }
+    playlists.push({ id: uid(), name, items: [] });
+    savePl();
+    closeModal(modalPlaylist);
+    toast(`Playlist "${name}" criada`);
+    renderAll();
+    if (tab === 'playlists') renderPlaylists();
+  });
+  playlistNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') playlistCreateBtn.click(); });
+
+  modalAddPlClose.addEventListener('click', () => closeModal(modalAddPl));
+  modalAddPl.addEventListener('click', (e) => { if (e.target === modalAddPl) closeModal(modalAddPl); });
+  addToPlaylistNew.addEventListener('click', () => { closeModal(modalAddPl); playlistNameInput.value = ''; openModal(modalPlaylist); });
+
+  onboardingGo.addEventListener('click', () => {
+    onboarding.classList.remove('on');
+    save(K_ONB, '1');
+  });
+
+  // ----- PWA -----
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+
+  // ----- init -----
+  loadTheme();
+  applyShuffleUI();
+  applyRepeatUI();
+  renderAll();
+  renderQueue();
+
+  // splash: remove .on depois de 1s
+  setTimeout(() => splash.classList.remove('on'), 1000);
+
+  // onboarding só na primeira vez
+  let onboarded = false;
+  try { onboarded = localStorage.getItem(K_ONB) === '1'; } catch {}
+  if (!onboarded) setTimeout(() => onboarding.classList.add('on'), 1100);
+})();
