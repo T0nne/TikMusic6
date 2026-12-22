@@ -1,4 +1,4 @@
-// TikMusic — v4: export/import, busca, auto-resume em background
+// TikMusic — v4: export/import, busca, auto-resume, offline indicator
 (function () {
   'use strict';
 
@@ -242,11 +242,8 @@
   function renderLibrary() {
     const filtered = filterBySearch(library);
     const total = library.length;
-    if (searchTerm.trim()) {
-      libTitle.textContent = `Resultados · ${filtered.length} de ${total}`;
-    } else {
-      libTitle.textContent = total ? `Sua biblioteca · ${total}` : 'Sua biblioteca';
-    }
+    if (searchTerm.trim()) libTitle.textContent = `Resultados · ${filtered.length} de ${total}`;
+    else libTitle.textContent = total ? `Sua biblioteca · ${total}` : 'Sua biblioteca';
     if (!filtered.length) {
       listEl.innerHTML = searchTerm.trim()
         ? `<div style="text-align:center;padding:40px 0;color:var(--text-dim)">Nada encontrado para "${esc(searchTerm)}".</div>`
@@ -407,7 +404,14 @@
       await audioEl.play();
       updateMediaSession(item);
       if (openFull) openFullscreen();
-    } catch (err) { toast('Erro ao tocar: ' + err.message); }
+    } catch (err) {
+      if (!navigator.onLine) {
+        toast('Offline — essa música não foi baixada ainda');
+      } else {
+        toast('Erro ao tocar: ' + err.message);
+      }
+      setTimeout(nextTrack, 900);
+    }
   }
 
   function syncPlayers(item) {
@@ -594,7 +598,7 @@
     if (name === 'home') renderHome();
   }
 
-  // search na biblioteca
+  // search
   function onSearchInput() {
     searchTerm = searchInput.value;
     searchClear.hidden = !searchTerm;
@@ -655,6 +659,23 @@
       toast(`Importado: ${added} nova${added === 1 ? '' : 's'}${skipped ? ` · ${skipped} já tinha` : ''}${plAdded ? ` · ${plAdded} playlist${plAdded === 1 ? '' : 's'}` : ''}`);
     } catch (err) { toast('Erro ao importar: ' + err.message); }
   }
+
+  // offline indicator
+  function updateOnlineStatus() {
+    const offline = !navigator.onLine;
+    let chip = document.getElementById('offline-chip');
+    if (offline && !chip) {
+      chip = document.createElement('span');
+      chip.id = 'offline-chip';
+      chip.textContent = 'OFFLINE';
+      chip.style.cssText = 'position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;background:#eab308;color:#000;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;font-family:-apple-system,sans-serif;letter-spacing:0.5px;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.4);';
+      document.body.appendChild(chip);
+    } else if (!offline && chip) {
+      chip.remove();
+    }
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
 
   // listeners
   addBtn.addEventListener('click', addLinkToQueue);
@@ -731,6 +752,7 @@
   applyRepeatUI();
   renderAll();
   renderQueue();
+  updateOnlineStatus();
 
   let onboarded = false;
   try { onboarded = localStorage.getItem(K_ONB) === '1'; } catch {}
