@@ -49,29 +49,42 @@
     /* trava o scroll do body enquanto houver modal aberto (sem JS) */
     body:has(.modal.on) { overflow: hidden; position: fixed; inset: 0; width: 100%; }
 
-    button, input, textarea { font: inherit; color: inherit; }
+    button, input { font: inherit; color: inherit; }
     button { cursor: pointer; background: none; border: 0; padding: 0; }
     img { display: block; max-width: 100%; }
-    h1, h2, h3, p { margin: 0; }
+    h1, h2, p { margin: 0; }
     b { font-weight: 700; }
+    svg { display: block; width: 24px; height: 24px; flex: 0 0 auto; }
 
-    button, input, textarea, .tab, [tabindex] {
-      transition: background-color var(--dur) ease-out, color var(--dur) ease-out,
-                  transform var(--dur) ease-out, opacity var(--dur) ease-out,
-                  box-shadow var(--dur) ease-out;
+    button, input, .tab {
+      transition: background-color var(--dur) cubic-bezier(0.16, 1, 0.3, 1),
+                  color var(--dur) cubic-bezier(0.16, 1, 0.3, 1),
+                  transform var(--dur) cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity var(--dur) cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow var(--dur) cubic-bezier(0.16, 1, 0.3, 1);
     }
-    button, a, input, textarea, [tabindex] { min-height: 44px; }
-    button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible,
-    .tab:focus-visible, .pl-bar:focus-visible, .bar-big:focus-visible {
+    button, input, .tab { min-height: 44px; }
+    button:focus-visible, input:focus-visible, .tab:focus-visible, [tabindex]:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
     button:active { transform: scale(0.96); }
 
-    .ico { font-size: 22px; line-height: 1; display: inline-block; }
+    /* ===== Splash ===== */
+    #splash {
+      position: fixed; inset: 0; z-index: 250;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: var(--accent);
+      color: #000;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
+    }
+    #splash.on { opacity: 1; visibility: visible; pointer-events: auto; }
+    #splash .splash-logo { width: 96px; height: 96px; }
+    #splash .splash-name { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
 
     /* ===== Onboarding ===== */
-    #onboarding {
+    .onboarding {
       position: fixed; inset: 0; z-index: 200;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: calc(24px + var(--sat-top)) 24px calc(24px + var(--sat-bottom));
@@ -80,17 +93,18 @@
       opacity: 0; visibility: hidden; pointer-events: none;
       transition: opacity 0.3s ease-out, visibility 0.3s ease-out;
     }
-    #onboarding.on { opacity: 1; visibility: visible; pointer-events: auto; }
+    .onboarding.on { opacity: 1; visibility: visible; pointer-events: auto; }
     .logo-big {
       width: 88px; height: 88px; border-radius: 50%;
       display: grid; place-items: center;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       box-shadow: 0 12px 40px var(--accent-glow);
-      font-size: 42px; color: #000; font-weight: 700;
+      color: #000;
       margin-bottom: 24px;
     }
-    #onboarding h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 10px; }
-    #onboarding .lead { color: var(--text-dim); font-size: 16px; max-width: 320px; margin-bottom: 28px; }
+    .logo-big svg { width: 44px; height: 44px; }
+    .onboarding h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 10px; }
+    .onboarding .lead { color: var(--text-dim); font-size: 16px; max-width: 320px; margin-bottom: 28px; }
     .steps {
       width: 100%; max-width: 340px; background: var(--card); border-radius: var(--radius);
       padding: 8px 18px; margin-bottom: 28px; text-align: left;
@@ -98,7 +112,7 @@
     .step { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
     .step + .step { border-top: 1px solid var(--line); }
     .step .num {
-      flex: 0 0 30px; height: 30px; border-radius: 50%;
+      flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%;
       display: grid; place-items: center;
       background: var(--panel); color: var(--accent); font-weight: 700;
     }
@@ -124,8 +138,9 @@
       width: 32px; height: 32px; border-radius: 50%;
       display: grid; place-items: center;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #000; font-weight: 700; font-size: 18px;
+      color: #000;
     }
+    .logo-mini svg { width: 18px; height: 18px; }
     .header-actions { display: flex; gap: 4px; }
     .icon-btn {
       width: 44px; height: 44px; border-radius: 50%;
@@ -148,71 +163,138 @@
     .tab.active { background: var(--text); color: #000; }
 
     /* ===== Main ===== */
-    main {
-      padding: 4px 16px 140px;
-      max-width: 640px; margin: 0 auto;
-    }
+    main { padding: 4px 16px 140px; max-width: 640px; margin: 0 auto; }
     section { display: block; }
+    #view-library, #view-playlists, #view-favorites { display: none; }
+    #view-home { display: block; }
+    .view-title {
+      font-size: 26px; font-weight: 800; letter-spacing: -0.4px;
+      margin: 8px 0 16px;
+    }
+    .view-title .count { color: var(--text-dim); font-size: 14px; font-weight: 500; margin-left: 6px; }
 
-    /* Biblioteca: entrada de links */
+    .section-label {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--text-dim); font-weight: 700;
+    }
+    .home-block { margin: 20px 0 8px; }
+    .home-block-head {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .home-block-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.2px; }
+
+    /* Listas horizontais */
+    .row-scroll {
+      display: flex; gap: 12px;
+      overflow-x: auto; scroll-snap-type: x mandatory;
+      scrollbar-width: none; -ms-overflow-style: none;
+      margin: 0 -16px; padding: 0 16px 4px;
+    }
+    .row-scroll::-webkit-scrollbar { display: none; }
+    .row-scroll > * { scroll-snap-align: start; flex: 0 0 140px; }
+    .card-h {
+      width: 140px; display: flex; flex-direction: column; gap: 6px;
+      text-align: left; padding: 8px; border-radius: 10px; min-height: 44px;
+    }
+    .card-h:hover { background: var(--card); }
+    .card-h-cover {
+      width: 120px; height: 120px; border-radius: 8px; object-fit: cover; background: var(--panel);
+    }
+    .card-h-title {
+      font-weight: 700; font-size: 14px; width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-h-sub {
+      color: var(--text-dim); font-size: 12px; width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Composer da biblioteca */
     .composer {
-      display: flex; gap: 10px; align-items: flex-end;
-      background: var(--card); border-radius: var(--radius); padding: 10px;
-      margin-bottom: 20px;
+      display: flex; gap: 10px; align-items: center;
+      background: var(--card); border-radius: var(--radius); padding: 6px 6px 6px 16px;
+      margin-bottom: 16px;
     }
     #url-input {
-      flex: 1; min-width: 0; min-height: 44px; max-height: 160px;
-      resize: vertical; border: 0; outline: none;
-      background: transparent; padding: 10px 8px;
-      color: var(--text); font-size: 15px;
+      flex: 1; min-width: 0; min-height: 44px;
+      border: 0; outline: none; background: transparent;
+      font-size: 15px;
     }
     #url-input::placeholder { color: var(--text-dim); }
-    #add-btn {
+    .add-btn {
       flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%;
       display: grid; place-items: center;
-      background: var(--accent); color: #000; font-size: 26px; font-weight: 500;
+      background: var(--accent); color: #000;
       box-shadow: 0 6px 18px var(--accent-glow);
     }
+    #add-btn { flex: 0 0 44px; }
+
+    /* Fila de processamento */
+    .queue-box {
+      background: var(--card); border-radius: var(--radius); padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .queue-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+    }
+    .queue-actions { display: flex; gap: 8px; }
+    .queue-list { display: flex; flex-direction: column; gap: 4px; }
+    .pill-btn {
+      min-width: 88px; min-height: 40px; padding: 0 16px; border-radius: 999px;
+      background: var(--text); color: #000; font-weight: 700; font-size: 14px;
+    }
+    .pill-btn.danger { background: var(--danger); color: #fff; }
+    .pill-btn:hover { filter: brightness(1.08); }
 
     #lib-title {
       display: flex; align-items: baseline; justify-content: space-between;
       font-size: 22px; font-weight: 800; letter-spacing: -0.3px;
-      margin: 8px 0 14px;
+      margin: 8px 0 12px;
     }
-
-    #list { display: flex; flex-direction: column; gap: 4px; }
+    #list, #fav-list, #home-all, #playlist-detail-list, #add-to-playlist-list {
+      display: flex; flex-direction: column; gap: 4px;
+    }
 
     /* Cards de faixa (injetados pelo JS) */
     .track {
       display: flex; align-items: center; gap: 12px;
-      padding: 8px; border-radius: 10px;
-      background: transparent;
-      min-height: 64px;
+      width: 100%; min-height: 64px; padding: 8px; border-radius: 10px;
+      background: transparent; text-align: left;
     }
     .track:hover { background: var(--card); }
     .track.active { background: var(--panel); }
     .track.active .track-title { color: var(--accent); }
     .track-cover {
-      width: 48px; height: 48px; flex: 0 0 48px; border-radius: 6px;
+      width: 56px; height: 56px; flex: 0 0 56px; border-radius: 6px;
       object-fit: cover; background: var(--panel);
     }
     .track-meta { flex: 1; min-width: 0; }
     .track-title {
-      font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .track-sub {
-      color: var(--text-dim); font-size: 13px;
+      display: block; font-weight: 600;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .track-more {
-      flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center; color: var(--text-dim); font-size: 20px;
+    .track-sub {
+      display: block; color: var(--text-dim); font-size: 13px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .track-more:hover { color: var(--text); background: var(--panel); }
+    .track-fav, .track-more {
+      flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%;
+      display: grid; place-items: center; color: var(--text-dim);
+    }
+    .track-fav:hover, .track-more:hover { color: var(--text); background: var(--panel); }
+    .track-fav.favorited { color: var(--accent); }
+    .track-fav.favorited svg path.heart { fill: currentColor; stroke: none; }
+
+    /* Heart state (ícones) */
+    .heart-filled { display: none; }
+    .favorited .heart-outline { display: none; }
+    .favorited .heart-filled { display: block; }
+    .favorited { color: var(--accent); }
 
     /* Playlists */
-    #view-playlists { display: none; }
-    #playlists-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    #playlists-list {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
     .pl-card {
       background: var(--card); border-radius: var(--radius); padding: 12px;
       display: flex; flex-direction: column; gap: 6px; text-align: left;
@@ -222,17 +304,16 @@
     .pl-card-cover {
       width: 100%; aspect-ratio: 1 / 1; border-radius: 8px;
       background: linear-gradient(135deg, var(--panel), var(--card));
-      display: grid; place-items: center; color: var(--text-dim); font-size: 34px;
+      display: grid; place-items: center; color: var(--text-dim);
       margin-bottom: 4px;
     }
+    .pl-card-cover svg { width: 36px; height: 36px; }
     .pl-card-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
     .pl-card-count { color: var(--text-dim); font-size: 13px; }
 
     #playlist-detail { margin-top: 4px; }
     #playlist-detail[style*="display:none"] { display: none; }
-    .detail-head {
-      display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
-    }
+    .detail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
     #playlist-back-btn {
       min-width: 44px; height: 44px; padding: 0 12px; border-radius: 999px;
       background: var(--panel); font-weight: 600; font-size: 14px;
@@ -241,54 +322,27 @@
       font-size: 20px; font-weight: 800; flex: 1; min-width: 0;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #playlist-detail-list { display: flex; flex-direction: column; gap: 4px; }
 
     /* Estados genéricos */
     .off { opacity: 0.45; }
     .selected { box-shadow: 0 0 0 2px var(--accent) inset; }
     .danger { color: var(--danger); }
-    .danger.solid { background: var(--danger); color: #fff; }
 
     /* ===== Mini player ===== */
     #player {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
       height: calc(72px + var(--sat-bottom));
       padding: 10px 12px calc(10px + var(--sat-bottom));
-      display: flex; align-items: center; gap: 10px;
+      display: flex; align-items: center; gap: 8px;
       background: linear-gradient(180deg, #2a2a2a, #1c1c1c);
       border-top: 1px solid var(--line);
       transform: translateY(100%);
       transition: transform 0.3s var(--ease);
     }
     #player.on { transform: translateY(0); }
-    #pl-cover {
-      width: 48px; height: 48px; flex: 0 0 48px; border-radius: 6px;
-      object-fit: cover; background: var(--panel);
-    }
-    .pl-meta { flex: 1; min-width: 0; cursor: pointer; }
-    #pl-title {
-      display: block; font-size: 14px; font-weight: 600;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    #pl-artist {
-      display: block; font-size: 12px; color: var(--text-dim);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    #pl-toggle.main, #pl-toggle-full.main {
-      width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center;
-      background: var(--text); color: #000;
-      font-size: 18px;
-    }
-    #pl-toggle.main:hover, #pl-toggle-full.main:hover { transform: scale(1.04); }
-    #pl-next {
-      width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center; font-size: 22px; color: var(--text);
-    }
     #pl-bar {
       position: absolute; top: 0; left: 0; right: 0; height: 4px;
       background: var(--line); cursor: pointer;
-      min-height: 4px;
     }
     #pl-bar::before {
       content: ""; position: absolute; top: -12px; bottom: -12px; left: 0; right: 0;
@@ -298,16 +352,44 @@
       background: var(--accent);
       transition: width 0.2s linear;
     }
+    #pl-cover {
+      width: 48px; height: 48px; flex: 0 0 48px; border-radius: 6px;
+      object-fit: cover; background: var(--panel);
+    }
+    .pl-meta { flex: 1; min-width: 0; }
+    #pl-title {
+      display: block; font-size: 14px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #pl-artist {
+      display: block; font-size: 12px; color: var(--text-dim);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #pl-fav-mini {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: grid; place-items: center; color: var(--text);
+    }
+    #pl-fav-mini.favorited { color: var(--accent); }
+    #pl-toggle.main, #pl-toggle-full.main {
+      width: 44px; height: 44px; min-width: 44px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--text); color: #000;
+    }
+    #pl-toggle.main:hover, #pl-toggle-full.main:hover { transform: scale(1.04); }
+    #pl-next {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: grid; place-items: center; color: var(--text);
+    }
 
     /* ===== Player expandido ===== */
-    #player-fullscreen {
+    #player-fullscreen.player-full {
       position: fixed; inset: 0; z-index: 100;
       background: #1f1f1f;
       overflow: hidden;
       transform: translateY(100%);
       transition: transform 0.35s var(--ease);
     }
-    #player-fullscreen.on { transform: translateY(0); }
+    #player-fullscreen.player-full.on { transform: translateY(0); }
     .bg-blur {
       position: absolute; inset: -40px; z-index: 0;
       background-color: #1f1f1f;
@@ -316,7 +398,7 @@
       opacity: 0.55;
       transform: scale(1.1);
     }
-    #player-fullscreen::after {
+    #player-fullscreen.player-full::after {
       content: ""; position: absolute; inset: 0; z-index: 0;
       background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(18,18,18,0.85) 70%, #121212 100%);
       pointer-events: none;
@@ -329,18 +411,20 @@
       max-width: 520px; margin: 0 auto;
     }
     .pf-top {
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       min-height: 44px;
     }
-    #pl-close-full {
+    #pl-close-full, .pl-more {
       width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center; font-size: 26px; color: var(--text);
+      display: grid; place-items: center; color: var(--text);
     }
     #pl-close-full:hover, .pl-more:hover { background: rgba(255,255,255,0.08); }
-    .pl-more {
-      width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center; font-size: 22px; color: var(--text);
+    .pf-top-ctx {
+      flex: 1; min-width: 0; text-align: center;
+      font-size: 11px; letter-spacing: 1px; font-weight: 700; color: var(--text-dim);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .pf-top-ctx span { color: var(--text); }
     .pf-mid {
       flex: 1; min-height: 0;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -351,25 +435,31 @@
       object-fit: cover; border-radius: 8px;
       background: var(--panel);
       box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 12px 40px var(--accent-glow);
-      transform: scale(1);
-      transition: transform 0.3s var(--ease);
     }
-    #player-fullscreen.on #pl-cover-big { transform: scale(1); }
-    .pf-text {
-      width: 100%; text-align: center; margin-top: 28px;
-    }
+    .pf-text { width: 100%; text-align: center; margin-top: 24px; }
     #pl-title-big {
-      font-size: 24px; font-weight: 700; letter-spacing: 0.1px; line-height: 1.2;
+      font-size: 24px; font-weight: 700; line-height: 1.2;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     #pl-artist-big {
       font-size: 15px; color: var(--text-dim); margin-top: 6px;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
+    .pf-row {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px;
+    }
+    #pl-fav-full, #pl-addplaylist-full {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: grid; place-items: center; color: var(--text);
+    }
+    #pl-fav-full.favorited { color: var(--accent); }
+    #pl-fav-full svg { width: 26px; height: 26px; }
+    #pl-addplaylist-full svg { width: 26px; height: 26px; }
 
     .bar-big {
       position: relative; width: 100%; height: 22px;
-      display: flex; align-items: center; cursor: pointer; margin-top: 18px;
+      display: flex; align-items: center; cursor: pointer; margin-top: 16px;
     }
     .bar-big-track {
       position: relative; width: 100%; height: 4px; border-radius: 4px;
@@ -389,35 +479,33 @@
 
     .controls {
       width: 100%; display: flex; align-items: center; justify-content: space-between;
-      margin-top: 22px; padding: 0 4px;
+      margin-top: 20px; padding: 0 4px;
     }
     .controls button {
       min-width: 44px; min-height: 44px;
       display: grid; place-items: center;
-      color: var(--text); font-size: 30px;
-      position: relative;
+      color: var(--text); position: relative;
     }
-    #pl-shuffle-full, #pl-repeat-full { font-size: 22px; color: var(--text-dim); }
+    .controls button svg { width: 32px; height: 32px; }
+    #pl-shuffle-full svg, #pl-repeat-full svg { width: 26px; height: 26px; }
+    #pl-shuffle-full, #pl-repeat-full { color: var(--text-dim); }
     #pl-shuffle-full:not(.off), #pl-repeat-full:not(.off) { color: var(--accent); }
     #pl-toggle-full.main {
       width: 64px; height: 64px; min-width: 64px; min-height: 64px;
-      font-size: 28px; background: var(--text); color: #000; border-radius: 50%;
+      background: var(--text); color: #000; border-radius: 50%;
     }
-    #pl-repeat-full.repeat-one::after {
-      content: "1";
-      position: absolute; top: 4px; right: 4px;
-      font-size: 10px; font-weight: 800; color: #000;
-      background: var(--accent); width: 14px; height: 14px; border-radius: 50%;
-      display: grid; place-items: center; line-height: 1;
-    }
+    #pl-toggle-full.main svg { width: 30px; height: 30px; }
+    #pl-repeat-full.repeat-one svg text { display: block; }
+    .repeat-one-badge { display: none; }
+    #pl-repeat-full.repeat-one .repeat-one-badge { display: block; }
 
     .pf-foot {
       width: 100%; display: flex; align-items: center; justify-content: space-between;
-      margin-top: 18px;
+      margin-top: 16px;
     }
     .pl-queue-btn, .pl-device-btn {
       min-width: 44px; min-height: 44px; border-radius: 50%;
-      display: grid; place-items: center; color: var(--text-dim); font-size: 20px;
+      display: grid; place-items: center; color: var(--text-dim);
     }
     .pl-queue-btn:hover, .pl-device-btn:hover { color: var(--text); background: rgba(255,255,255,0.06); }
 
@@ -445,20 +533,15 @@
       content: ""; align-self: center; width: 40px; height: 5px; border-radius: 3px;
       background: rgba(255,255,255,0.25); margin-bottom: 4px;
     }
-    .sheet-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .sheet-head h2 { font-size: 20px; font-weight: 800; }
     .close-btn {
       width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center; font-size: 18px; color: var(--text-dim);
+      display: grid; place-items: center; color: var(--text-dim);
     }
     .close-btn:hover { background: var(--card); color: var(--text); }
+    .close-btn svg { width: 20px; height: 20px; }
 
-    .section-label {
-      font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
-      color: var(--text-dim); font-weight: 700;
-    }
     .theme-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .theme-btn {
       min-height: 64px; border-radius: 12px; background: var(--card);
@@ -466,7 +549,7 @@
       font-size: 13px; font-weight: 600; color: var(--text-dim);
     }
     .theme-btn.selected { color: var(--text); box-shadow: 0 0 0 2px var(--accent) inset; }
-    .dot { width: 22px; height: 22px; border-radius: 50%; }
+    .dot { width: 22px; height: 22px; border-radius: 50%; display: block; }
     .dot-green { background: #1db954; }
     .dot-pink  { background: #ff2d6b; }
     .dot-blue  { background: #4a90e2; }
@@ -479,25 +562,17 @@
     }
     .row-label { font-weight: 600; }
     .row-sub { color: var(--text-dim); font-size: 12px; }
-    .pill-btn {
-      min-width: 88px; min-height: 40px; padding: 0 16px; border-radius: 999px;
-      background: var(--text); color: #000; font-weight: 700; font-size: 14px;
-    }
-    .pill-btn.danger { background: var(--danger); color: #fff; }
 
-    #playlist-name-input, #add-to-playlist-list input {
+    #playlist-name-input, #url-input-pl {
       width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px;
       background: var(--card); border: 1px solid var(--line); outline: none;
       font-size: 16px;
     }
     #playlist-name-input:focus { border-color: var(--accent); }
-    .modal-actions { display: flex; gap: 10px; }
-    .modal-actions > * { flex: 1; }
     #playlist-create-btn {
       min-height: 48px; border-radius: 999px;
       background: var(--accent); color: #000; font-weight: 700;
     }
-    #add-to-playlist-list { display: flex; flex-direction: column; gap: 6px; }
     .atp-item {
       display: flex; align-items: center; gap: 12px; min-height: 56px;
       padding: 8px 12px; border-radius: 10px; background: var(--card);
@@ -525,12 +600,15 @@
     }
     .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-    /* ===== Ajustes finos para telas pequenas ===== */
+    /* ===== Ajustes para telas pequenas ===== */
     @media (max-width: 380px) {
-      #onboarding h1 { font-size: 28px; }
+      .onboarding h1 { font-size: 28px; }
       .theme-row { gap: 6px; }
       .controls button { min-width: 40px; }
       #pl-toggle-full.main { width: 60px; height: 60px; min-width: 60px; min-height: 60px; }
+      .row-scroll > * { flex-basis: 128px; }
+      .card-h { width: 128px; }
+      .card-h-cover { width: 112px; height: 112px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.01ms !important; }
@@ -539,9 +617,25 @@
 </head>
 <body>
 
+  <!-- 0) Splash (o JS remove .on após ~1s) -->
+  <div id="splash" class="on" aria-hidden="true">
+    <svg class="splash-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13"/>
+      <circle cx="6" cy="18" r="3" fill="currentColor"/>
+      <circle cx="18" cy="16" r="3" fill="currentColor"/>
+    </svg>
+    <div class="splash-name">TikMusic</div>
+  </div>
+
   <!-- 1) Onboarding -->
-  <div id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
-    <div class="logo-big" aria-hidden="true">♪</div>
+  <div id="onboarding" class="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="logo-big" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3" fill="currentColor"/>
+        <circle cx="18" cy="16" r="3" fill="currentColor"/>
+      </svg>
+    </div>
     <h1 id="onboarding-title">TikMusic</h1>
     <p class="lead">Guarde os áudios dos seus TikToks favoritos e ouça quando quiser.</p>
     <div class="steps">
@@ -555,39 +649,95 @@
   <!-- 2) Header principal -->
   <header>
     <div class="brand">
-      <span class="logo-mini" aria-hidden="true">♪</span>
+      <span class="logo-mini" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3" fill="currentColor"/>
+          <circle cx="18" cy="16" r="3" fill="currentColor"/>
+        </svg>
+      </span>
       <b>TikMusic</b>
     </div>
     <div class="header-actions">
       <button id="new-playlist-btn" class="icon-btn" aria-label="Criar playlist">
-        <span class="ico" aria-hidden="true">+</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14 M5 12h14"/>
+        </svg>
       </button>
       <button id="settings-open" class="icon-btn" aria-label="Configurações">
-        <span class="ico" aria-hidden="true">⚙</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" stroke-dasharray="2.6 2.4" stroke-width="3.2"/>
+          <circle cx="12" cy="12" r="6.2"/>
+          <circle cx="12" cy="12" r="2.6"/>
+        </svg>
       </button>
     </div>
   </header>
 
   <!-- 3) Tabs -->
   <div class="tabs" id="tabs" role="tablist">
-    <button class="tab active" data-tab="library" role="tab" aria-selected="true">Biblioteca</button>
+    <button class="tab active" data-tab="home" role="tab" aria-selected="true">Início</button>
+    <button class="tab" data-tab="library" role="tab" aria-selected="false">Biblioteca</button>
     <button class="tab" data-tab="playlists" role="tab" aria-selected="false">Playlists</button>
+    <button class="tab" data-tab="favorites" role="tab" aria-selected="false">Favoritos</button>
   </div>
 
   <!-- 4) Conteúdo principal -->
   <main>
+
+    <!-- 5.1) Início -->
+    <section id="view-home" aria-label="Início">
+      <div class="view-title">Início</div>
+
+      <div class="home-block">
+        <div class="home-block-head"><h2>Tocadas recentemente</h2></div>
+        <div id="home-recent" class="row-scroll"></div>
+      </div>
+
+      <div class="home-block">
+        <div class="home-block-head"><h2>Favoritas</h2></div>
+        <div id="home-favorites" class="row-scroll"></div>
+      </div>
+
+      <div class="home-block">
+        <div class="home-block-head"><h2>Suas playlists</h2></div>
+        <div id="home-playlists" class="row-scroll"></div>
+      </div>
+
+      <div class="home-block">
+        <div class="home-block-head"><h2>Tudo</h2></div>
+        <div id="home-all"></div>
+      </div>
+    </section>
+
+    <!-- 5.2) Biblioteca -->
     <section id="view-library" aria-label="Biblioteca">
       <div class="composer">
-        <textarea id="url-input" rows="1" placeholder="Cole um ou mais links do TikTok…" aria-label="Links do TikTok"></textarea>
-        <button id="add-btn" aria-label="Adicionar à biblioteca">
-          <span aria-hidden="true">+</span>
+        <input id="url-input" type="url" placeholder="Cole um ou mais links do TikTok…" aria-label="Links do TikTok">
+        <button id="add-btn" class="add-btn" aria-label="Adicionar à fila">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14 M5 12h14"/>
+          </svg>
         </button>
       </div>
-      <div id="lib-title">Sua biblioteca</div>
+
+      <div id="queue-box" class="queue-box" style="display:none">
+        <div class="queue-head">
+          <span class="section-label" id="queue-title">Fila · 0</span>
+          <div class="queue-actions">
+            <button id="queue-clear" class="pill-btn danger">Limpar</button>
+            <button id="queue-run" class="pill-btn">Processar</button>
+          </div>
+        </div>
+        <div id="queue-list" class="queue-list"></div>
+      </div>
+
+      <div id="lib-title"></div>
       <div id="list"></div>
     </section>
 
-    <section id="view-playlists" style="display:none" aria-label="Playlists">
+    <!-- 5.3) Playlists -->
+    <section id="view-playlists" aria-label="Playlists">
       <div id="playlists-list"></div>
       <div id="playlist-detail" style="display:none">
         <div class="detail-head">
@@ -597,9 +747,16 @@
         <div id="playlist-detail-list"></div>
       </div>
     </section>
+
+    <!-- 5.4) Favoritos -->
+    <section id="view-favorites" aria-label="Favoritos">
+      <div id="fav-title" class="view-title"></div>
+      <div id="fav-list"></div>
+    </section>
+
   </main>
 
-  <!-- 5) Mini player -->
+  <!-- 6) Mini player -->
   <div id="player" role="region" aria-label="Player">
     <div id="pl-bar" role="slider" tabindex="0" aria-label="Progresso da faixa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <i id="pl-progress"></i>
@@ -609,17 +766,41 @@
       <b id="pl-title"></b>
       <span id="pl-artist"></span>
     </div>
-    <button id="pl-toggle" class="main" aria-label="Tocar">▶</button>
-    <button id="pl-next" aria-label="Próxima faixa">⏭</button>
+    <button id="pl-fav-mini" aria-label="Favoritar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path class="heart-outline" d="M12 20.5s-7.5-4.6-9.6-9.4A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.6 4.5c-2.1 4.8-9.6 9.4-9.6 9.4z"/>
+      </svg>
+    </button>
+    <button id="pl-toggle" class="main" aria-label="Play">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+    </button>
+    <button id="pl-next" aria-label="Próxima">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+      </svg>
+    </button>
   </div>
 
-  <!-- 6) Player expandido -->
-  <div id="player-fullscreen" role="dialog" aria-modal="true" aria-label="Tocando agora">
+  <!-- 7) Player expandido -->
+  <div id="player-fullscreen" class="player-full" role="dialog" aria-modal="true" aria-label="Tocando agora">
     <div class="bg-blur" id="pl-bg"></div>
     <div class="pf-inner">
       <div class="pf-top">
-        <button id="pl-close-full" aria-label="Fechar player">⌄</button>
-        <button class="pl-more" aria-label="Mais opções">⋮</button>
+        <button id="pl-close-full" aria-label="Fechar player">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+        <div class="pf-top-ctx">TOCANDO AGORA · <span id="pl-ctx-from">Biblioteca</span></div>
+        <button class="pl-more" aria-label="Mais opções">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2"/>
+            <circle cx="12" cy="12" r="2"/>
+            <circle cx="12" cy="19" r="2"/>
+          </svg>
+        </button>
       </div>
 
       <div class="pf-mid">
@@ -628,12 +809,22 @@
           <h2 id="pl-title-big"></h2>
           <p id="pl-artist-big"></p>
         </div>
+        <div class="pf-row">
+          <button id="pl-fav-full" aria-label="Favoritar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path class="heart-outline" d="M12 20.5s-7.5-4.6-9.6-9.4A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.6 4.5c-2.1 4.8-9.6 9.4-9.6 9.4z"/>
+            </svg>
+          </button>
+          <button id="pl-addplaylist-full" aria-label="Adicionar à playlist">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14 M5 12h14"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div class="bar-big" id="pl-bar-big" role="slider" tabindex="0" aria-label="Progresso da faixa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="bar-big-track">
-          <i id="pl-progress-big"></i>
-        </div>
+        <div class="bar-big-track"><i id="pl-progress-big"></i></div>
       </div>
       <div class="times">
         <span id="pl-time-cur">0:00</span>
@@ -641,26 +832,60 @@
       </div>
 
       <div class="controls">
-        <button id="pl-shuffle-full" aria-label="Aleatório">⤮</button>
-        <button id="pl-prev-full" aria-label="Faixa anterior">⏮</button>
-        <button id="pl-toggle-full" class="main" aria-label="Tocar">▶</button>
-        <button id="pl-next-full" aria-label="Próxima faixa">⏭</button>
-        <button id="pl-repeat-full" aria-label="Repetir">↻</button>
+        <button id="pl-shuffle-full" aria-label="Aleatório">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5"/>
+          </svg>
+        </button>
+        <button id="pl-prev-full" aria-label="Faixa anterior">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 6h2v12H6zm2.5 6 8.5 6V6z"/>
+          </svg>
+        </button>
+        <button id="pl-toggle-full" class="main" aria-label="Play">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+        <button id="pl-next-full" aria-label="Próxima">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+          </svg>
+        </button>
+        <button id="pl-repeat-full" aria-label="Repetir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 2l4 4-4 4 M3 11v-1a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v1a4 4 0 0 1-4 4H3"/>
+            <text class="repeat-one-badge" x="12" y="15.5" font-size="8" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">1</text>
+          </svg>
+        </button>
       </div>
 
       <div class="pf-foot">
-        <button class="pl-queue-btn" aria-label="Fila de reprodução">☰</button>
-        <button class="pl-device-btn" aria-label="Dispositivos">⌁</button>
+        <button class="pl-queue-btn" aria-label="Fila de reprodução">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h12 M4 12h12 M4 18h8"/>
+          </svg>
+        </button>
+        <button class="pl-device-btn" aria-label="Dispositivos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 9h4l5-4v14l-5-4H5z" fill="currentColor"/>
+            <path d="M16 8.5a5 5 0 0 1 0 7"/>
+          </svg>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- 7) Modais -->
+  <!-- 8) Modais -->
   <div id="settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="sheet">
       <div class="sheet-head">
         <h2 id="settings-title">Configurações</h2>
-        <button id="settings-close" class="close-btn" aria-label="Fechar configurações">✕</button>
+        <button id="settings-close" class="close-btn" aria-label="Fechar configurações">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12 M18 6L6 18"/>
+          </svg>
+        </button>
       </div>
 
       <div class="section-label">Tema</div>
@@ -673,16 +898,14 @@
 
       <div class="section-label">Ajuda</div>
       <div class="row">
-        <div>
-          <div class="row-label">Ver tutorial de novo</div>
-        </div>
+        <div class="row-label">Ver tutorial de novo</div>
         <button id="replay-onboarding" class="pill-btn">Mostrar</button>
       </div>
 
       <div class="section-label">Dados</div>
       <div class="row">
         <div>
-          <div class="row-label danger">Apagar todas as músicas</div>
+          <div class="row-label danger">Apagar músicas</div>
           <div class="row-sub">Essa ação não pode ser desfeita</div>
         </div>
         <button id="clear-all" class="pill-btn danger">Limpar</button>
@@ -694,12 +917,14 @@
     <div class="sheet">
       <div class="sheet-head">
         <h2 id="modal-playlist-title">Nova playlist</h2>
-        <button id="modal-playlist-close" class="close-btn" aria-label="Fechar">✕</button>
+        <button id="modal-playlist-close" class="close-btn" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12 M18 6L6 18"/>
+          </svg>
+        </button>
       </div>
       <input id="playlist-name-input" type="text" placeholder="Nome da playlist" maxlength="60" aria-label="Nome da playlist">
-      <div class="modal-actions">
-        <button id="playlist-create-btn">Criar</button>
-      </div>
+      <button id="playlist-create-btn">Criar</button>
     </div>
   </div>
 
@@ -707,20 +932,24 @@
     <div class="sheet">
       <div class="sheet-head">
         <h2 id="modal-addpl-title">Adicionar à playlist</h2>
-        <button id="modal-addpl-close" class="close-btn" aria-label="Fechar">✕</button>
+        <button id="modal-addpl-close" class="close-btn" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12 M18 6L6 18"/>
+          </svg>
+        </button>
       </div>
       <div id="add-to-playlist-list"></div>
       <button id="add-to-playlist-new">+ Nova playlist</button>
     </div>
   </div>
 
-  <!-- 8) Toast -->
+  <!-- 9) Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- 9) Elemento de áudio -->
+  <!-- 10) Elemento de áudio -->
   <video id="audio" playsinline preload="auto" style="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1"></video>
 
-  <!-- 10) Lógica (arquivo separado) -->
+  <!-- 11) Lógica (arquivo separado) -->
   <script src="./app.js"></script>
 </body>
 </html>
