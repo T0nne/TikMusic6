@@ -405,6 +405,7 @@
       updateMediaSession(item);
       if (openFull) openFullscreen();
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       if (!navigator.onLine) {
         toast('Offline — essa música não foi baixada ainda');
       } else {
