@@ -5,7 +5,7 @@
 //  - MP4 / áudio (tikwm, tiktok, .mp4/.webm/.m4a): cache-first, cache persistente
 //  - resto: rede
 
-const CACHE_SHELL = 'tikmusic-shell-v2';
+const CACHE_SHELL = 'tikmusic-shell-v3';
 const CACHE_API   = 'tikmusic-api-v1';
 const CACHE_AUDIO = 'tikmusic-audio-v1';
 
@@ -85,10 +85,15 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 3) Shell: cache-first
+  // 3) Shell: network-first (pega deploy novo); cai no cache só se offline
   if (req.method === 'GET' && url.origin === location.origin) {
     e.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).catch(() => cached))
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) caches.open(CACHE_SHELL).then((c) => c.put(req, res.clone()));
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }

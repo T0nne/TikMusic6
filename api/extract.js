@@ -1,9 +1,14 @@
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', 'https://tikmusic6.vercel.app');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
 
   const { url } = req.query;
   if (!url) return res.status(400).json({ error: 'URL não fornecida' });
+  let host = '';
+  try { host = typeof url === 'string' ? new URL(url).hostname.toLowerCase() : ''; } catch {}
+  if (!(host === 'tiktok.com' || host.endsWith('.tiktok.com'))) {
+    return res.status(400).json({ error: 'Link do TikTok inválido' });
+  }
 
   try {
     const r = await fetch(`https://tikwm.com/api/?url=${encodeURIComponent(url)}`, {
