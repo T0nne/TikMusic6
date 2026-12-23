@@ -390,7 +390,7 @@
   }
 
   // player
-  async function playItem(item, openFull) {
+  async function playItem(item, openFull, retried = false) {
     currentId = item.id;
     recent = [item.id, ...recent.filter((id) => id !== item.id)].slice(0, 40);
     saveRecent();
@@ -408,9 +408,22 @@
       if (err && err.name === 'AbortError') return;
       if (!navigator.onLine) {
         toast('Offline — essa música não foi baixada ainda');
-      } else {
-        toast('Erro ao tocar: ' + err.message);
+        setTimeout(nextTrack, 900);
+        return;
       }
+      // URLs do tikwm/CDN expiram (músicas importadas de backup, por ex.): re-resolve uma vez
+      if (!retried && item.url) {
+        try {
+          const r = await fetch(`/api/extract?url=${encodeURIComponent(item.url)}`);
+          const d = await r.json();
+          if (r.ok && d.audioUrl) {
+            item.audioUrl = d.audioUrl;
+            saveLib();
+            return playItem(item, openFull, true);
+          }
+        } catch {}
+      }
+      toast('Erro ao tocar: ' + err.message);
       setTimeout(nextTrack, 900);
     }
   }
