@@ -105,6 +105,8 @@
   let userPaused = false;
   let resumeTimer = null;
   let endedCheckTimer = null;
+  let skipTimer = null;
+  const scheduleSkip = () => { clearTimeout(skipTimer); skipTimer = setTimeout(nextTrack, 900); };
 
   // helpers
   function load(k, def) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : def; } catch { return def; } }
@@ -391,6 +393,7 @@
 
   // player
   async function playItem(item, openFull, retried = false) {
+    clearTimeout(skipTimer); clearTimeout(resumeTimer); clearTimeout(endedCheckTimer);
     currentId = item.id;
     recent = [item.id, ...recent.filter((id) => id !== item.id)].slice(0, 40);
     saveRecent();
@@ -408,23 +411,24 @@
       if (err && err.name === 'AbortError') return;
       if (!navigator.onLine) {
         toast('Offline — essa música não foi baixada ainda');
-        setTimeout(nextTrack, 900);
+        scheduleSkip();
         return;
       }
       // URLs do tikwm/CDN expiram (músicas importadas de backup, por ex.): re-resolve uma vez
       if (!retried && item.url) {
         try {
-          const r = await fetch(`/api/extract?url=${encodeURIComponent(item.url)}`);
+          const r = await fetch(`/api/extract?url=${encodeURIComponent(item.url)}&t=${Date.now()}`);
           const d = await r.json();
           if (r.ok && d.audioUrl) {
             item.audioUrl = d.audioUrl;
             saveLib();
+            if (currentId !== item.id) return;
             return playItem(item, openFull, true);
           }
         } catch {}
       }
       toast('Erro ao tocar: ' + err.message);
-      setTimeout(nextTrack, 900);
+      scheduleSkip();
     }
   }
 
@@ -452,14 +456,14 @@
 
   function togglePlay() {
     if (!audioEl.src) return;
-    if (audioEl.paused) { wantPlay = true; userPaused = false; audioEl.play().catch((e) => toast('Erro: ' + e.message)); }
+    if (audioEl.paused) { wantPlay = true; userPaused = false; audioEl.play().catch((e) => { if (e.name !== 'AbortError') toast('Erro: ' + e.message); }); }
     else { wantPlay = false; userPaused = true; audioEl.pause(); }
   }
 
   function nextTrack() {
     const list = getCtxList();
     if (!list.length) return;
-    if (repeat === 'one') { audioEl.currentTime = 0; audioEl.play(); return; }
+    if (repeat === 'one') { audioEl.currentTime = 0; audioEl.play().catch(() => {}); return; }
     if (shuffle) {
       const pool = list.filter((v) => v.id !== currentId);
       const arr = pool.length ? pool : list;
@@ -492,7 +496,7 @@
         album: ctxLabel(),
         artwork: item.cover ? [{ src: item.cover, sizes: '512x512', type: 'image/jpeg' }] : [],
       });
-      navigator.mediaSession.setActionHandler('play', () => { wantPlay = true; userPaused = false; audioEl.play(); });
+      navigator.mediaSession.setActionHandler('play', () => { wantPlay = true; userPaused = false; audioEl.play().catch(() => {}); });
       navigator.mediaSession.setActionHandler('pause', () => { wantPlay = false; userPaused = true; audioEl.pause(); });
       navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
       navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
@@ -554,8 +558,8 @@
     }
   });
   audioEl.addEventListener('loadedmetadata', () => { fsTimeTotal.textContent = fmt(audioEl.duration); });
-  audioEl.addEventListener('ended', () => { if (repeat === 'one') { audioEl.currentTime = 0; audioEl.play(); } else nextTrack(); });
-  audioEl.addEventListener('error', () => { toast('Erro ao tocar, pulando…'); setTimeout(nextTrack, 900); });
+  audioEl.addEventListener('ended', () => { if (repeat === 'one') { audioEl.currentTime = 0; audioEl.play().catch(() => {}); } else nextTrack(); });
+  audioEl.addEventListener('error', () => { toast('Erro ao tocar, pulando…'); scheduleSkip(); });
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && wantPlay && !userPaused && audioEl.paused && !audioEl.ended) audioEl.play().catch(() => {});
@@ -656,7 +660,7 @@
       let added = 0, skipped = 0;
       validTracks.forEach((v) => {
         if (existingIds.has(v.id) || existingUrls.has(v.url)) { skipped++; return; }
-        library.unshift({ id: v.id, url: v.url, audioUrl: v.audioUrl, title: v.title || 'Sem título', author: v.author || '@tiktok', cover: v.cover || '', fav: !!v.fav });
+        library.unshift({ id: v.id, url: v.url, audioUrl: v.audioUrl, title: v.title || 'Sem título', author: v.author || '@tiktok', cover: v.cover || '', fav: v.fav === true || v.fav === 'true' });
         existingIds.add(v.id); existingUrls.add(v.url);
         added++;
       });
