@@ -1,0 +1,8 @@
+{
+  "appId": "com.t0nne.tikmusic6",
+  "appName": "TikMusic",
+  "webDir": ".",
+  "server": {
+    "url": "https://tikmusic6.vercel.app"
+  }
+}
