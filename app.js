@@ -495,11 +495,13 @@
     miniToggle.innerHTML = pauseSvg();
     fsToggle.innerHTML = pauseSvg();
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+    try { window.TokifyNative?.postMessage?.(JSON.stringify({ t: 'playing', on: true })); } catch {}
   });
   audioEl.addEventListener('pause', () => {
     miniToggle.innerHTML = playSvg();
     fsToggle.innerHTML = playSvg();
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+    try { window.TokifyNative?.postMessage?.(JSON.stringify({ t: 'playing', on: false })); } catch {}
     if (wantPlay && !userPaused && !audioEl.ended) {
       if (resumeTimer) clearTimeout(resumeTimer);
       resumeTimer = setTimeout(() => {
